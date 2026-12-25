@@ -98,11 +98,11 @@ crank_pin_width_mm = 4.0
 # 627ZZ: MEASURED on 25 December 2026 with a real bearing in hardware/cad/bearing-gauge (black PETG,
 #   Olivaw Fast 0.28 mm, hole on its side, as in the keel): 22.10 does not go in, 22.25 fits, 22.40 fits
 #   after a hard start. A hole on its side loses about one layer height of diameter to the layer steps.
-# 623ZZ: ESTIMATED from the 627ZZ, NOT TESTED. Bars j and k print flat (orange PLA+, Olivaw Fit 0.20 mm), so
-#   there are no layer steps; the preset adds 0.05 to the hole. The first bar j is the test. 9.95 was too
-#   tight in a flat test piece of black PETG on 24 December.
+# 623ZZ: MEASURED on 25 December 2026 with a real bearing in the same gauge (orange PLA+, Olivaw Fit 0.20 mm,
+#   hole flat on the bed, as in bars j and k): 10.10 does not go in, 10.25 goes in but tight, 10.40 is good
+#   but loose. 10.30 is chosen between the last two and has not been printed itself: the first bar j shows it.
 axle_seat_mm = 22.25
-crank_pin_seat_mm = 10.15
+crank_pin_seat_mm = 10.30
 
 [motor]
 # Yellow dual-shaft TT gearmotor, 1:48. All measure.

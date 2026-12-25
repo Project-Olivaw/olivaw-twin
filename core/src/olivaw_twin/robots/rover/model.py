@@ -20,7 +20,8 @@ from ...sim.sitl import Sitl
 
 WHEELS = {"fl": (1, 1), "rl": (-1, 1), "fr": (1, -1), "rr": (-1, -1)}       # the firmware's order; front, left
 SIDES = ("left", "right")
-FAULTS = {1: "stall", 2: "overcurrent", 4: "encoder", 8: "no IMU", 16: "computer battery low"}     # rover-proto, health.rs
+# rover-proto, health.rs
+FAULTS = {1: "stall", 2: "overcurrent", 4: "encoder", 8: "no IMU", 16: "computer battery low", 32: "slip"}
 REST_S = 2.0                # it stands still this long before the run: the firmware learns the gyro's bias
 ORANGE, BLACK, WHITE, GREY = "0.95 0.45 0.10 1", "0.13 0.14 0.16 1", "0.90 0.91 0.92 1", "0.45 0.47 0.50 1"
 

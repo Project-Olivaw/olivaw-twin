@@ -101,6 +101,11 @@ overcurrent_ms = 200
 encoder_mismatch_mm_s = 150.0       # front and rear wheel of one side may not differ by more
 encoder_mismatch_ms = 1000
 imu_fault_speed_cap_permille = 300  # crawl home when the gyro is gone: 30 percent of max speed
+min_speed_share = 0.5               # [design] when a side runs out of voltage both targets shrink together, at most to this (derivation 04)
+# Wheels that turn without moving the robot (derivation 07). Only what the gyro can contradict: not a straight push at a wall.
+slip_track_factor_max = 2.0         # [design] a turn slower than the wheels' over this is not a turn. 1.59 on paper, 1.18 to 1.69 simulated [measure]
+slip_yaw_rad_s = 0.3                # [design] and by at least this much [measure] on the real floor
+slip_mm = 450                       # [design] while the rims roll this far. Simulated: 330 at most in honest driving, over a ramp's edge
 
 # ---------------------------------------------------------------- estimator (docs/derivations/02)
 [ekf]

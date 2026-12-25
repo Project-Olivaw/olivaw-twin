@@ -304,11 +304,12 @@ name = "623ZZ"
 bore_mm = 3.0
 od_mm = 10.0
 width_mm = 4.0
-# The hole in the model for the bearing. ESTIMATED, not tested: 10.15 is the value of potro's leg bars, where the same
-# bearing sits in a hole that also prints flat at 0.20 mm. The old 9.95 was too tight in a flat test piece in black PETG
-# (24 December 2026). fit_test tries it in red PETG; the uprights are white Rapid PETG, so try a bearing there too.
-# For the exact number print potro/hardware/cad/bearing-gauge/gauge_623.stl in the uprights' plastic: 10 minutes.
-seat_mm = 10.15
+# The hole in the model for the bearing: 10.30, the value of potro's leg bars, where the same bearing sits in a hole that
+# also prints flat at 0.20 mm. MEASURED there on 25 December 2026 in orange PLA+: 10.10 does not go in, 10.25 is tight,
+# 10.40 is loose. NOT TESTED in the plastics used here: fit_test tries it in red PETG; the uprights are white Rapid PETG,
+# so try a bearing there too. For the exact number print potro/hardware/cad/bearing-gauge/gauge_623.stl in the uprights'
+# plastic: 10 minutes.
+seat_mm = 10.30
 
 [guard]
 # Our own propeller bumper: a flat ring around each propeller, just under the blades, held by a clip on

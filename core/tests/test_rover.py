@@ -135,7 +135,7 @@ def test_full_stick_is_what_the_motors_can_give():
     rim = 128 * 2 * math.pi / 60 * (volts / 12 - 0.03 / 0.588) * R
     late = out.log["truth.t"] > 3
     assert side(out.log, "wheel.w", "fl", "rr", late) * R == pytest.approx(rim, rel=0.01)
-    assert out.log["cmd.duty_left"][-1] == 1.0 and 0.46 < out.log["truth.vx"][late].mean() < 0.49
+    assert out.log["cmd.duty_left"][-1] > 0.99 and 0.46 < out.log["truth.vx"][late].mean() < 0.49
     full, _ = run(Scenario("go", 4.0, ((0.3, {"drive": 1.0}),)), battery_v=12.6)
     assert full.log["truth.vx"][-1] == pytest.approx(0.5, rel=0.01) and r.said["faults"] == 0
 
@@ -206,7 +206,7 @@ def test_it_climbs_until_the_tyres_slip():
     out, r = climb(27, floor_friction=0.4)
     late = out.log["truth.t"] > 2.5
     assert not out.fell and out.log["truth.z"].max() < 0.1 and abs(out.log["truth.vx"][late].mean()) < 0.1
-    # the wheels spin, so its odometry drives on up the hill, and no fault is raised
+    # all four wheels spin alike, so its odometry drives on up the hill, and nothing contradicts it
     assert side(out.log, "wheel.w", "fl", "rr", late) * R > 0.4 and r.said["faults"] == 0
     assert out.log["est.x"][-1] > out.log["truth.x"][-1] + 0.5
 
@@ -217,22 +217,100 @@ def test_with_enough_grip_it_goes_over_backwards():
     assert climb(41, floor_friction=1.0)[0].fell
 
 
-def test_a_robot_that_cannot_move_lets_go():
+def test_a_robot_that_cannot_move_stops_trying():
+    """Shorted, not released: at rest a shorted motor draws nothing, and on a slope it brakes."""
     out, r = run(Scenario("go", 2.0, ((0.3, {"drive": 1.0}),)), on_start=lambda r: setattr(r.motor, "stall_nm", 0.02))
     assert abs(out.log["truth.x"][-1]) < 0.005
-    assert r.said["faults"] == 1 and r.said["actuation"] == "coast" and out.log["cmd.enable"][-1] == 0
+    assert r.said["faults"] == 1 and r.said["actuation"] == "brake" and out.log["cmd.enable"][-1] == 1
+    assert abs(out.log["motor.a_fl"][-1]) < 0.01
 
 
-def test_without_a_command_it_rolls_back_down():
-    """After 0.5 s of silence the firmware switches the motors off, and only the gearboxes' friction holds the robot."""
+def on_the_ramp(deg):
+    """In the middle of a ramp that starts at -0.75 m, nose up."""
+    a = math.radians(deg)
+
+    def place(r):
+        r.d.qpos[:3] = [-0.75 + 0.75 * math.cos(a), 0, 0.75 * math.sin(a) + 0.0005]
+        r.d.qpos[3:7] = [math.cos(a / 2), 0, -math.sin(a / 2), 0]
+
+    return place
+
+
+def ask_with(r, change):
+    """Put `change(message)` between the robot and its firmware. Its clock is 2 s ahead of the run."""
+    ask = r.fw.ask
+    r.fw.ask = lambda m: ask(change(m, m["t_ms"] / 1000 - 2.02))
+
+
+def creep(deg, damping=0.5884 / (128 * 2 * math.pi / 60)):
+    """m/s down a slope with shorted motors, by hand: what the friction does not carry, the back-EMF does."""
+    return max(0.0, 2.033 * G * math.sin(math.radians(deg)) * R / 4 - 0.03) / damping * R
+
+
+@pytest.mark.parametrize("deg", [5, 10, 15, 20])
+def test_without_a_command_the_shorted_motors_hold_it_back(deg):
+    """The link dies on a slope. Friction holds up to 8.7 degrees, and beyond that it creeps and does not roll."""
     def silence(r):
-        ask = r.fw.ask
-        r.fw.ask = lambda m: ask({k: v for k, v in m.items() if k != "drive" or m["t_ms"] < 4000})
+        on_the_ramp(deg)(r)
+        ask_with(r, lambda m, t: {k: v for k, v in m.items() if k != "drive" or t < 1.0})
 
-    out, _ = run(Scenario("ramp", 5.0, ((0.3, {"drive": 1.0}),), ground="ramp", ramp_deg=15), on_start=silence)
-    assert out.log["cmd.enable"][-1] == 0 and out.log["truth.vx"][-1] < -0.3
-    holds = math.degrees(math.asin(4 * 0.03 / R / (2.033 * G)))
-    assert holds == pytest.approx(8.7, abs=0.1)
+    out, r = run(Scenario("ramp", 5.0, ((0.2, {"drive": 0.4}),), ground="ramp", ramp_deg=deg, start_m=-0.75), on_start=silence)
+    assert r.said["actuation"] == "brake" and r.said["duty"] == [0, 0]
+    assert math.degrees(math.asin(4 * 0.03 / R / (2.033 * G))) == pytest.approx(8.7, abs=0.1)
+    down = -out.log["truth.vx"][-1] / math.cos(math.radians(deg))
+    assert down == pytest.approx(creep(deg), abs=0.002)
+
+
+def test_after_an_over_current_it_is_released_and_rolls():
+    """The one fault that opens the bridges: a closed switch could be part of the short circuit."""
+    def short(r):
+        on_the_ramp(15)(r)
+        ask_with(r, lambda m, t: m | {"current_ma": [4500, 0]} if 1.0 < t < 1.4 else m)
+
+    out, r = run(Scenario("ramp", 3.0, ((0.2, {"drive": 0.4}),), ground="ramp", ramp_deg=15, start_m=-0.75), on_start=short)
+    assert r.said["faults"] == 2 and r.said["actuation"] == "coast" and out.log["cmd.enable"][-1] == 0
+    assert out.log["truth.vx"].min() < -0.3
+
+
+def held_fast(r):
+    """Wedged between two chairs from 1 s on: the wheels may turn, the robot may not."""
+    act = r.actuate
+
+    def actuate():
+        act()
+        if r.t > 1.0:
+            r.m.dof_damping[[0, 1, 5]] = 2e3
+
+    r.actuate = actuate
+
+
+def test_it_notices_wheels_that_the_gyro_contradicts():
+    out, r = run(Scenario("wedged", 5.0, ((0.3, {"drive": 0.5, "turn": 0.3}),)), on_start=held_fast)
+    assert r.said["faults"] == 32 and r.said["actuation"] == "brake" and abs(out.log["wheel.w_fr"][-1]) < 0.1
+
+
+def test_wheels_spinning_straight_stay_unseen():
+    """Four wheels alike against a wall: neither the gyro nor the current can tell. The robot's docs/safety.md says so."""
+    out, r = run(Scenario("wall", 5.0, ((0.3, {"drive": 0.6}),)), on_start=held_fast)
+    assert r.said["faults"] == 0 and out.log["est.x"][-1] > out.log["truth.x"][-1] + 1.0
+
+
+@pytest.mark.parametrize("draw", range(4))
+def test_a_curve_over_the_edge_of_a_ramp_is_not_slip(draw):
+    """The hardest honest case: only some of the wheels carry the robot there, and it does not follow them."""
+    rng = np.random.default_rng(draw)
+    changes = dict(floor_friction=float(rng.uniform(0.6, 1.3)), com_x_mm=float(rng.uniform(-10, 35)))
+    _, r = run(Scenario("edge", 4.0, ((0.3, {"drive": 0.5, "turn": 0.2}),), ground="ramp", ramp_deg=8, start_m=0.12), **changes)
+    assert r.said["faults"] == 0
+
+
+@pytest.mark.parametrize("volts", [12.6, 11.4, 10.5])
+def test_a_low_battery_does_not_bend_the_path(volts):
+    """400 and 500 mm/s are asked for. The weaker side gives all it has, and the other one waits for it."""
+    out, _ = run(Scenario("curve", 5.0, ((0.3, {"drive": 0.9, "turn": 0.1}),)), battery_v=volts)
+    late = out.log["truth.t"] > 3
+    left, right = side(out.log, "wheel.w", "fl", "rl", late) * R, side(out.log, "wheel.w", "fr", "rr", late) * R
+    assert left / right == pytest.approx(0.8, abs=0.01) and out.log["cmd.duty_right"][-1] > 0.98
 
 
 def test_playing_the_commands_again_gives_the_same_run():

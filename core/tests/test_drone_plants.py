@@ -22,6 +22,7 @@ from olivaw_twin.sim.sitl import REPOS, build
 
 REPO = {"drone": ("olivaw-drone", "drone_sim", "drone-sitl"), "minidrone": ("olivaw-minidrone", "mini_sim", "mini-sitl")}
 both = pytest.mark.parametrize("name", REPO)
+BENCH_V = 3.8         # a supply that the firmware arms on; the thrust is given at that voltage, as the repos' plants do
 
 
 @pytest.fixture
@@ -79,11 +80,11 @@ def test_the_same_duties_give_the_same_flight(name: str, theirs: Any) -> None:
 @both
 def test_the_firmware_gives_the_same_step_in_both(name: str, theirs: Any) -> None:
     """Ten degrees of roll from a hover, judged over the 0.6 s and by the function the repo uses."""
-    sc, p = theirs("scenarios"), Params.load(name)
+    sc, p = theirs("scenarios"), Params.load(name, {"thrust_at_v": BENCH_V})
     want = sc.attitude_step().numbers
     up, t0 = {"height": 0.5}, 4.0
     rolled = up | {"roll": math.radians(10)}
-    log = simulate(name, Flight("step", 5.51, ((0.0, up), (t0, rolled)), noise=False, volts=p["thrust_at_v"])).log
+    log = simulate(name, Flight("step", 5.51, ((0.0, up), (t0, rolled)), noise=False, volts=BENCH_V), params=p).log
     t = log["truth.t"]
     w = t <= t0 + 0.6
     got = sc.step_metrics(t[w], np.degrees(log["truth.roll"][w]), t0, 10.0)
@@ -96,11 +97,11 @@ def test_the_firmware_gives_the_same_step_in_both(name: str, theirs: Any) -> Non
 
 @both
 def test_the_tether_is_the_repos_rig(name: str, theirs: Any) -> None:
-    sc, p = theirs("scenarios"), Params.load(name)
+    sc, p = theirs("scenarios"), Params.load(name, {"thrust_at_v": BENCH_V})
     want = sc.rig_step(pert=theirs("plant").NOMINAL).numbers
     full = {"throttle": 1.0}
     log = simulate(name, Flight("rig", 4.6, ((0.0, full), (1.5, full | {"roll": math.radians(10)}), (2.5, full)), noise=False,
-                                volts=p["thrust_at_v"], tether=True, cap=0.3, knocks=((3.5, 0.1, (2e-3, 0.0, 0.0)),))).log
+                                volts=BENCH_V, tether=True, cap=0.3, knocks=((3.5, 0.1, (2e-3, 0.0, 0.0)),)), params=p).log
     t, roll = log["truth.t"], np.degrees(log["truth.roll"])
     got = sc.step_metrics(t[t < 2.5], roll[t < 2.5], 1.5, 10.0)
     assert got["rise_s"] == pytest.approx(want["rise_s"], abs=0.015)
