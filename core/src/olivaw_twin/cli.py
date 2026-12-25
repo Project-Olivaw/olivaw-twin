@@ -209,9 +209,9 @@ def fit(a: argparse.Namespace) -> int:
 
 def write_back(robot: str, values: dict[str, float], runs: str) -> None:
     """Put fitted numbers into sim.toml, with the runs they came from. Comments and order stay."""
-    from .sim.params import ROBOTS
+    from .sim import params
 
-    path = ROBOTS / robot / "sim.toml"
+    path = params.ROBOTS / robot / "sim.toml"
     lines = path.read_text().split("\n")
     now = ""
     for i, line in enumerate(lines):
@@ -226,6 +226,7 @@ def write_back(robot: str, values: dict[str, float], runs: str) -> None:
                 old = tomllib.loads(line)["source"].replace('"', "'").replace("\\", "/")
                 lines[i] = f'source = "twin fit, {time.strftime("%Y-%m-%d")}, on {runs}. Before: {old}"'
     path.write_text("\n".join(lines))
+    params._load.cache_clear()
 
 
 def track(a: argparse.Namespace) -> int:
