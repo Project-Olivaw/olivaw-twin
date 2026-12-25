@@ -1,0 +1,157 @@
+# POTRO (P.O.T.R.O., PTR-4): the single source of truth for geometry, parts and masses.
+#
+# Read by:
+#   * sim/linkage.py  -> kinematics, clearances, torque (python3 sim/report.py)
+#   * hardware/cad/FUSION_PROMPT.md quotes the same numbers for the CAD.
+#
+# Units are in the key names (_mm, _g, _deg, _v, _nm). "measure" in a comment means the value
+# is a typical one for the part and must be checked with calipers before printing.
+#
+# Leg frame (2D, side view of one leg, used by sim/): origin at the crank axle centre, +z up,
+# fixed pivot at -x. For a front leg, robot forward is the leg frame's -x.
+# Robot frame: origin at the centre of the chassis between the two axles, at axle height.
+# +x forward, +y left, +z up.
+
+[robot]
+name = "POTRO"
+version = 1
+
+[linkage]
+# Theo Jansen's published proportions ("holy numbers"), in Jansen units. Multiplied by scale.
+scale_mm_per_unit = 1.0
+a = 38.0    # horizontal offset, crank axle -> fixed pivot B
+l = 7.8     # vertical offset, fixed pivot B sits this far BELOW the axle
+m = 15.0    # crank radius, axle O -> crank pin A
+j = 50.0    # bar A -> C
+k = 61.9    # bar A -> E
+b = 41.5    # upper triangle side B -> C
+d = 40.1    # upper triangle side B -> D
+e = 55.8    # upper triangle side C -> D
+c = 39.3    # bar B -> E
+f = 39.4    # bar D -> F
+g = 36.7    # lower triangle side E -> F
+i = 49.0    # lower triangle side E -> G (G is the foot)
+h = 65.7    # lower triangle side F -> G
+
+[phasing]
+# Front legs reach forward (fixed pivot ahead of the axle), rear legs are their mirror image and
+# reach backward. All cranks turn the same way. Crank angle offsets in degrees, relative to the
+# front-left crank: cranks on one side are parallel, left and right are opposed. The mirroring
+# is what makes diagonal legs step together.
+front_left_deg = 0.0
+front_right_deg = 180.0
+rear_left_deg = 0.0
+rear_right_deg = 180.0
+rear_legs_mirrored = true
+assembly_crank_deg = 0.0   # the pose the CAD skeleton is drawn in (front-left leg)
+
+[layers]
+# Stack outward from the chassis wall's outer face. All leg members are flat plates.
+#   crank arm, then layer X (inner): bar k
+#                   layer Y (middle): bars j, c, f
+#                   layer Z (outer): upper triangle, lower triangle
+# The fixed post at B passes through layer X, where bar k comes within 5.9 mm of it
+# (centre line), so k is narrower and bowed away from B. See sim/report.py.
+wall_to_crank_gap_mm = 0.5
+crank_arm_thickness_mm = 6.0
+layer_thickness_mm = 4.0
+layer_gap_mm = 0.5          # one M3 washer between layers
+bar_width_mm = 10.0         # bars j, c, f and the triangle rails
+k_width_mm = 8.0
+k_bow_mm = 4.0              # sagitta of bar k's arc, on the side away from B
+post_body_diameter_mm = 10.0
+post_neck_diameter_mm = 8.0 # where the post crosses layer X
+pivot_boss_diameter_mm = 6.0
+pivot_bore_mm = 6.3
+pivot_play_mm = 0.2
+insert_eye_thickness_mm = 6.0   # eyes that hold a heat-set insert are thickened to this
+
+[chassis]
+axle_spacing_mm = 64.0      # front axle to rear axle; 8 chain pitches
+inner_width_mm = 64.0
+wall_mm = 3.0
+bearing_wall_mm = 8.0       # at each 627ZZ seat: the 3 mm wall plus a 5 mm boss inward
+floor_mm = 3.0
+axle_above_floor_mm = 18.0  # axle centre above the inside floor
+inner_depth_mm = 36.0
+front_overhang_mm = 62.0    # front axle to inside front end; the motor can points outward
+rear_overhang_mm = 62.0     # rear axle to inside rear end
+corner_radius_mm = 14.0
+
+[bearings]
+# From the 68-piece kit. Count the kit before printing: 4x 627ZZ and 8x 623ZZ are needed.
+axle = "627ZZ"
+axle_bore_mm = 7.0
+axle_od_mm = 22.0
+axle_width_mm = 7.0
+crank_pin = "623ZZ"
+crank_pin_bore_mm = 3.0
+crank_pin_od_mm = 10.0
+crank_pin_width_mm = 4.0
+press_fit_undersize_mm = 0.05   # seat diameter = OD - this, tune on a test ring
+
+[motor]
+# Yellow dual-shaft TT gearmotor, 1:48. All measure.
+model = "TT 1:48 dual shaft"
+gearbox_length_mm = 37.0
+total_length_mm = 70.0
+width_mm = 22.5             # vertical when the shaft is horizontal
+thickness_mm = 18.8         # along the shaft
+shaft_from_gear_end_mm = 11.5
+shaft_diameter_mm = 5.4
+shaft_across_flats_mm = 3.7
+shaft_stub_length_mm = 9.0  # each side, beyond the gearbox face
+mount_hole_pitch_mm = 17.5  # two M3 through holes
+mass_g = 30.0
+stall_torque_at_6v_nm = 0.078   # typical quoted 0.8 kgf.cm, unverified
+no_load_rpm_at_6v = 200.0
+
+[drive]
+chain_pitch_mm = 8.0
+sprocket_teeth = 10
+chain_roller_diameter_mm = 4.0
+chain_width_mm = 6.0        # between the plates
+chain_links = 26            # 2 * 8 + 10
+sprocket_plane_y_mm = 21.0  # sprocket centre plane, distance from the chassis centre line
+coupler_length_mm = 17.3    # gearbox face (plus 0.3) to the bearing boss
+
+[fasteners]
+m3_clear_mm = 3.4
+m3_pivot_bore_mm = 3.3      # printed bore that turns on a screw shank
+m3_insert_hole_mm = 4.0     # measure your inserts; typical M3 x 5.7 x OD 4.6
+m3_insert_depth_mm = 6.5
+m3_insert_boss_mm = 9.2     # at least twice the insert OD
+max_screw_length_mm = 20.0  # longest screw in the kit
+
+[electronics]
+mcu = "ESP32 DevKit V1 (30-pin, WROOM-32)"   # the S2 Mini has no Bluetooth
+mcu_pcb_mm = [52.0, 28.5]                     # measure
+driver = "L298N module"
+driver_pcb_mm = [43.0, 43.0]
+driver_hole_pitch_mm = 37.0                   # measure
+driver_height_mm = 27.0
+buck = "5 V 2 A buck (LM2596 or MP1584 module)"
+battery = "3S LiPo 2200 mAh XT60"
+battery_size_mm = [106.0, 34.0, 24.0]         # measure
+max_duty_permille = 550                       # olivaw-fw governor, keeps TT motors near 6 V on 3S
+
+[pins]
+# Identical to olivaw-fw/olivaw-board-esp32/src/pins.rs so that firmware runs unchanged.
+board = "ESP32 DevKit V1"
+front_motor_en_gpio = 22
+front_motor_in1_gpio = 16
+front_motor_in2_gpio = 17
+rear_motor_en_gpio = 23
+rear_motor_in3_gpio = 18
+rear_motor_in4_gpio = 19
+battery_sense_gpio = 34
+status_led_gpio = 2
+
+[mass]
+# Estimates until the parts are weighed.
+printed_g = 399.0      # CAD estimate (hardware/cad/CAD_REPORT.md): 4 walls, 40 % infill. Weigh the prints.
+battery_g = 175.0
+motors_g = 60.0
+electronics_g = 55.0
+bearings_g = 75.0
+fasteners_wiring_g = 60.0

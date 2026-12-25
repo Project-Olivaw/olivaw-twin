@@ -1,0 +1,154 @@
+# POTRO: numbers only the simulation needs. The rest comes from hardware.toml, a copy of
+# potro/hardware/params.toml that `twin sync` refreshes.
+#
+# status: measured  - read from the real part or robot (say how in `source`)
+#         fitted    - found by `twin fit` from a real run (the run is in `source`)
+#         datasheet - from the maker's document
+#         quoted    - what sellers say, not checked
+#         estimated - a reasoned guess
+# range: what `twin fit` may try. No range means it is not up for fitting.
+
+[total_mass_g]
+value = 902.5
+unit = "g"
+status = "estimated"
+source = "potro/hardware/cad/hull/check.json, build no_voice. Weigh the finished robot."
+
+[com_x_mm]
+value = 0.52
+unit = "mm"
+status = "estimated"
+source = "check.json, build no_voice: forward of the middle of the two axles"
+range = [-8.0, 8.0]
+
+[com_z_mm]
+value = -6.37
+unit = "mm"
+status = "estimated"
+source = "check.json, build no_voice: from axle height"
+
+[crank_g]
+value = 6.0
+unit = "g"
+status = "estimated"
+source = "CAD_REPORT.md: 3.3 g printed, plus the pin screw, insert and one 623ZZ"
+
+[bar_k_g]
+value = 4.9
+unit = "g"
+status = "estimated"
+source = "CAD_REPORT.md: 3.4 g printed, plus one 623ZZ (1.5 g)"
+
+[bar_j_g]
+value = 4.7
+unit = "g"
+status = "estimated"
+source = "CAD_REPORT.md: 3.2 g printed, plus one 623ZZ (1.5 g)"
+
+[bar_c_g]
+value = 2.2
+unit = "g"
+status = "estimated"
+source = "CAD_REPORT.md"
+
+[bar_f_g]
+value = 2.9
+unit = "g"
+status = "estimated"
+source = "CAD_REPORT.md"
+
+[upper_triangle_g]
+value = 7.7
+unit = "g"
+status = "estimated"
+source = "CAD_REPORT.md: 6.2 g printed, plus two pivot screws"
+
+[lower_triangle_g]
+value = 12.0
+unit = "g"
+status = "estimated"
+source = "CAD_REPORT.md: 9.1 g printed, 1.4 g pad, plus a pivot screw"
+
+[foot_friction]
+value = 0.7
+unit = "1"
+status = "estimated"
+source = "TPU on wood or tile; tables give 0.4 to 1.0. Tilt the floor board until it slides to measure it."
+range = [0.2, 1.3]
+
+[drive_efficiency]
+value = 0.5
+unit = "1"
+status = "estimated"
+source = "potro/sim/report.py: printed chain, plain pivots, a deliberate pessimistic guess"
+range = [0.25, 0.95]
+
+[drive_friction_nm]
+value = 0.008
+unit = "Nm"
+status = "estimated"
+source = "dry friction of one axle, chain and seals; a tenth of the quoted stall torque"
+range = [0.0, 0.05]
+
+[pivot_friction_nm]
+value = 0.0004
+unit = "Nm"
+status = "estimated"
+source = "a few newtons on a 3 mm screw in a printed bore, friction 0.2"
+
+[motor_stall_nm]
+value = 0.078
+unit = "Nm"
+status = "quoted"
+source = "hardware.toml [motor]: 0.8 kgf.cm at 6 V, unverified"
+range = [0.03, 0.12]
+
+[motor_no_load_rpm]
+value = 200.0
+unit = "rpm"
+status = "quoted"
+source = "hardware.toml [motor], at 6 V. Turn the bare motor and count to measure it."
+range = [120.0, 280.0]
+
+[motor_stall_a]
+value = 1.5
+unit = "A"
+status = "quoted"
+source = "typical for a yellow TT motor at 6 V; listings say 1 to 2.8 A"
+
+[rotor_inertia_gmm2]
+value = 90.0
+unit = "gmm2"
+status = "estimated"
+source = "a 130-size rotor: 6 g, 5.5 mm radius. Times 48 squared at the output shaft."
+
+[driver_drop_v]
+value = 2.0
+unit = "V"
+status = "datasheet"
+source = "L298N, total saturation drop at 1 A: 1.8 V typical, up to 3.2 V"
+range = [1.2, 3.5]
+
+[battery_v]
+value = 11.8
+unit = "V"
+status = "estimated"
+source = "3S LiPo in the middle of its discharge, no load"
+
+[battery_ohm]
+value = 0.05
+unit = "ohm"
+status = "estimated"
+source = "three cells and the wiring"
+
+[imu_x_mm]
+value = 0.0
+unit = "mm"
+status = "estimated"
+source = "the IMU is not placed yet; the deck above the middle of the axles is the plan"
+
+[imu_z_mm]
+value = 20.0
+unit = "mm"
+status = "estimated"
+source = "deck height"

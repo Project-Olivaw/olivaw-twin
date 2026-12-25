@@ -1,0 +1,11 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+target/
+node_modules/
+dist/
+# recordings are data, not code: the ones worth keeping go in fixtures/ on purpose
+runs/
