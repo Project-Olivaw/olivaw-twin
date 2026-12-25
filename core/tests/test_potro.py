@@ -110,3 +110,9 @@ def test_the_real_parts_follow_the_chains():
             t = turn[f"{leg}_{body}"]
             assert (x * math.cos(t) + z * math.sin(t), z * math.cos(t) - x * math.sin(t)) == pytest.approx(
                 tuple(np.subtract(now[b], now[a])), abs=1e-5)
+
+
+def test_the_chains_are_simulated_as_the_robot_is_built():
+    p = Params.load("potro")
+    teeth, gear = p.hardware["phasing"]["rear_chain_teeth_back"], p.hardware["drive"]["sprocket_teeth"]
+    assert p["rear_phase_deg"] == -teeth * 360 / gear

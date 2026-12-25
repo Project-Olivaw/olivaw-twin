@@ -43,6 +43,11 @@ front_right_deg = 180.0
 rear_left_deg = 0.0
 rear_right_deg = 180.0
 rear_legs_mirrored = true
+# How the chains go on. The angles above are the drawing (the CAD keeps them); the robot is built with
+# both chains one sprocket tooth back: the rear axle then runs 36 degrees behind the front one and the
+# feet slide about four times less. SIMULATED AND CALCULATED, NOT MEASURED (sim/scrub.py,
+# docs/design/2026-12-foot-scrub.md). 0 is as drawn. The test on the bench: docs/bench/README.md.
+rear_chain_teeth_back = 1
 assembly_crank_deg = 0.0   # the pose the CAD skeleton is drawn in (front-left leg)
 
 [layers]
@@ -88,7 +93,16 @@ crank_pin = "623ZZ"
 crank_pin_bore_mm = 3.0
 crank_pin_od_mm = 10.0
 crank_pin_width_mm = 4.0
-press_fit_undersize_mm = 0.05   # seat diameter = OD - this, tune on a test ring
+# Bearing seats: the diameter of the hole in the model. Change it here and nowhere else, then run
+# hardware/cad/seats.sh: it cuts the seat again in every part and writes the print files.
+# 627ZZ: MEASURED on 25 December 2026 with a real bearing in hardware/cad/bearing-gauge (black PETG,
+#   Olivaw Fast 0.28 mm, hole on its side, as in the keel): 22.10 does not go in, 22.25 fits, 22.40 fits
+#   after a hard start. A hole on its side loses about one layer height of diameter to the layer steps.
+# 623ZZ: ESTIMATED from the 627ZZ, NOT TESTED. Bars j and k print flat (orange PLA+, Olivaw Fit 0.20 mm), so
+#   there are no layer steps; the preset adds 0.05 to the hole. The first bar j is the test. 9.95 was too
+#   tight in a flat test piece of black PETG on 24 December.
+axle_seat_mm = 22.25
+crank_pin_seat_mm = 10.15
 
 [motor]
 # Yellow dual-shaft TT gearmotor, 1:48. All measure.
