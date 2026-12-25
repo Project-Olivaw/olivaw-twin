@@ -5,8 +5,8 @@ ours in either and it plots. Nothing in it needs this repo to be read.
 
 - One channel per group (`imu`, `cmd`, `battery`). Each message is a small JSON object with numbers;
   the channel's schema has the unit of every field.
-- Time is in seconds from the start of the run, by the **robot's** clock. When the computer received it
-  is kept too, in the message's publish time.
+- Time is from the start of the run. A message's publish time is the **robot's** clock, when the number
+  was measured; its log time is when the computer received it. For a simulation both are the same.
 - `events` has text with a level: info, warn, fault.
 - A simulated run also has the robot's shapes and where they are, for the viewer.
 - Its metadata says the robot, the source (sim, real, bench, track), the note, and for a simulation the
