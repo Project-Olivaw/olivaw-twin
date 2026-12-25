@@ -1,0 +1,97 @@
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+}
+.transport {
+  display: flex;
+  gap: 6px;
+}
+.clock {
+  white-space: nowrap;
+  min-width: 15ch;
+}
+.track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+}
+.track input {
+  position: absolute;
+  inset: 8px -8px auto;
+  width: calc(100% + 16px);
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+.track input::-webkit-slider-runnable-track {
+  height: 4px;
+  margin: 0 8px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--ink) var(--at, 0%), var(--line-2) var(--at, 0%));
+}
+.track input::-moz-range-track {
+  height: 4px;
+  margin: 0 8px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--ink) var(--at, 0%), var(--line-2) var(--at, 0%));
+}
+.track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: -6px -8px 0;
+  border: 3px solid var(--panel);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.track input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 3px solid var(--panel);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+/* The part of the run that the plots show, when they are zoomed in. */
+.window {
+  position: absolute;
+  top: 8px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--ground);
+  border: 1px solid var(--line-2);
+}
+.marks li {
+  position: absolute;
+  top: 24px;
+  transform: translateX(-50%);
+}
+.marks + .marks li {
+  top: 32px;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ink-3);
+}
+.mark svg {
+  fill: currentColor;
+}
+.mark.warn {
+  color: var(--warn);
+}
+.mark.fault {
+  color: var(--bad);
+}

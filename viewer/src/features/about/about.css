@@ -1,0 +1,87 @@
+.card {
+  display: grid;
+  gap: 2px;
+}
+.card .who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+.card .careful,
+.card .quiet {
+  font-size: 12px;
+}
+.card .careful {
+  color: var(--ink-2);
+}
+.about {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px 16px;
+}
+.about + .about {
+  border-top: 1px solid var(--line);
+}
+.about h3 {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.about dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+}
+.about dt {
+  color: var(--ink-3);
+}
+.about dd {
+  overflow-wrap: anywhere;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0 24px;
+  font-size: 12px;
+}
+.numbers li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+.events li {
+  display: grid;
+  grid-template-columns: 8ch 7ch minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.events .mono {
+  text-align: right;
+}
+.events span:last-child {
+  overflow-wrap: anywhere;
+}
+.events button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.events .level {
+  color: var(--ink-3);
+}
+.events .warn .level {
+  color: var(--warn);
+  font-weight: 600;
+}
+.events .fault .level {
+  color: var(--bad);
+  font-weight: 600;
+}

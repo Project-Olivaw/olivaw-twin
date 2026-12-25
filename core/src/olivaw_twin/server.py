@@ -30,7 +30,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import numpy as np
 
 from .fit.compare import compare
-from .log import Run, read
+from .log import Run, known, read
 from .sim.params import ROBOTS
 
 VIEWER = Path(__file__).resolve().parents[3] / "viewer" / "dist"
@@ -116,8 +116,8 @@ def about(run: Run, name: str) -> dict[str, Any]:
     for s in run.signals():
         t, v = run.get(s)
         ok = v[np.isfinite(v)]
-        signals.append({"name": s, "unit": run.unit(s), "n": len(t), "min": float(ok.min()) if len(ok) else None,
-                        "max": float(ok.max()) if len(ok) else None})
+        signals.append({"name": s, "unit": run.unit(s), "meaning": (known(s) or ("", ""))[1], "n": len(t),
+                        "min": float(ok.min()) if len(ok) else None, "max": float(ok.max()) if len(ok) else None})
     return {"file": name, "robot": run.robot, "source": run.source, "duration": run.duration, "complete": run.complete,
             "meta": _parsed(run.meta), "end": _parsed(run.end), "signals": signals, "events": run.events,
             "scene": run.scene, "poses": len(run.poses_t)}

@@ -1,0 +1,248 @@
+/*
+  The robot is the ground of the page and the panels lie over it. Below 1100 px they stand under each other:
+  the runs, the robot, playback, the plots, the list of signals.
+*/
+.layout {
+  position: relative;
+  height: 100%;
+  min-height: 560px;
+  display: grid;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+.page-runs {
+  grid-template: 'top top top' auto 'left scene right' minmax(0, 1fr) 'left bar bar' auto / auto minmax(0, 1fr) minmax(520px, 45vw);
+}
+.page-live {
+  grid-template: 'top top top' auto 'left plots log' minmax(0, 1fr) / 264px minmax(0, 1fr) 300px;
+}
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px;
+  z-index: 1;
+}
+.topbar img {
+  display: block;
+}
+.topbar h1 {
+  margin-right: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.angles {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.stage canvas:active {
+  cursor: grabbing;
+}
+.stage .empty {
+  position: absolute;
+  inset: 0;
+}
+
+.left {
+  grid-area: left;
+  z-index: 1;
+  width: 264px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.left.folded {
+  width: auto;
+  pointer-events: none;
+}
+.left.folded .button {
+  align-self: flex-start;
+  pointer-events: auto;
+}
+.left .runs {
+  flex: 0 1 48%;
+  min-height: 150px;
+}
+.signal-list {
+  flex: 1 1 52%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.scene-slot {
+  grid-area: scene;
+  z-index: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.cards {
+  display: grid;
+  gap: 10px;
+  padding: 10px 14px;
+  justify-self: start;
+  align-self: flex-start;
+  max-width: 100%;
+}
+.no-poses {
+  margin: auto 0;
+  padding: 14px 16px;
+  color: var(--ink-2);
+  text-align: center;
+  text-wrap: balance;
+}
+.scene-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scene-foot .button {
+  pointer-events: auto;
+}
+
+.right {
+  grid-area: right;
+  z-index: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.right .panel-head {
+  padding-left: 8px;
+}
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.zoom .mono {
+  font-size: 12px;
+  margin-right: 4px;
+}
+.timeline {
+  grid-area: bar;
+  z-index: 1;
+}
+
+@media (max-width: 1099px) {
+  .layout,
+  .page-runs,
+  .page-live {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+    gap: 10px;
+    padding: 10px;
+  }
+  .topbar {
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  .topbar h1 {
+    margin-right: 0;
+  }
+  .angles > .quiet {
+    display: none;
+  }
+  .choice > * {
+    height: 32px;
+  }
+}
+@media (max-width: 1099px) {
+  .page-runs .left {
+    display: contents;
+  }
+  .left .hide {
+    display: none;
+  }
+  .left .runs {
+    order: 1;
+    flex: none;
+    min-height: 0;
+  }
+  .left .runs > ul {
+    max-height: 170px;
+  }
+  .scene-slot {
+    display: contents;
+  }
+  .cards {
+    order: 2;
+    align-self: stretch;
+  }
+  .stage {
+    order: 3;
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: 300px;
+    border-radius: var(--r-panel);
+    overflow: hidden;
+  }
+  .stage canvas {
+    touch-action: pan-y;
+  }
+  .no-poses {
+    order: 3;
+    margin: 0;
+  }
+  .scene-foot {
+    order: 4;
+    margin: 0;
+  }
+  .timeline {
+    order: 5;
+    position: sticky;
+    bottom: 10px;
+    z-index: 3;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .timeline .track {
+    order: 9;
+    flex-basis: 100%;
+    margin: 0 4px;
+  }
+  .timeline .speed {
+    margin-left: auto;
+  }
+  .right {
+    order: 6;
+    flex: none;
+    overflow: visible;
+  }
+  .right .panel-head {
+    flex-wrap: wrap;
+  }
+  .plots {
+    flex: none;
+    overflow: visible;
+  }
+  .signal-list {
+    order: 7;
+    flex: none;
+  }
+}

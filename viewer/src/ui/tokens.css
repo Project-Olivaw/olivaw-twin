@@ -1,0 +1,41 @@
+/*
+  Colours, sizes and type of the viewer. White is most of it, the brand orange is the accent.
+  A run keeps its colour everywhere: A is orange, B is the brand's ice blue, darkened and made a little
+  stronger until lines of both can be told apart by everybody (checked with a colour-blindness test).
+  Green, amber and red only say how something is.
+*/
+:root {
+  color-scheme: light;
+  --ground: #eef0f3;
+  --panel: #ffffff;
+  --panel-2: #f5f6f8;
+  --line: #dfe3e8;
+  --line-2: #c4cad3;
+  --ink: #161a20;
+  --ink-2: #4b5563;
+  --ink-3: #5f6978;
+
+  --a: #f95b16;
+  --a-ink: #b93a04;
+  --a-soft: #feeee6;
+  --b: #107ca8;
+  --b-ink: #0d6a90;
+  --b-soft: #e4f3f9;
+
+  --good: #1a7f45;
+  --warn: #8f5f00;
+  --warn-soft: #fff6da;
+  --bad: #c4232c;
+  --bad-soft: #fae0e1;
+
+  --floor: #f8f9fb;
+  --floor-line: #dde1e7;
+
+  --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', monospace;
+
+  --r-panel: 16px;
+  --r-control: 10px;
+  --gap: 12px;
+  --shadow: 0 1px 2px rgba(22, 26, 32, 0.06), 0 12px 32px -16px rgba(22, 26, 32, 0.25);
+}

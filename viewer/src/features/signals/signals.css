@@ -1,0 +1,158 @@
+.plots {
+  flex: 1;
+  min-height: 0;
+  padding: 0 4px 0 0;
+}
+.plot header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 4px 0 16px;
+}
+.plot h3 {
+  font-size: 12px;
+  font-weight: 600;
+}
+.unit {
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.meaning {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.values {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.values > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.values b {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.values > span > span {
+  min-width: 8ch;
+  text-align: right;
+}
+.bare {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.bare:hover {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+.chart .u-over {
+  cursor: crosshair;
+  touch-action: pan-y;
+  overflow: hidden;
+}
+.playhead,
+.hoverline {
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 2px;
+  background: var(--ink);
+  pointer-events: none;
+  will-change: transform;
+}
+.hoverline {
+  left: 0;
+  width: 1px;
+  background: var(--ink-3);
+}
+
+.picker {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+.picker summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+  cursor: pointer;
+}
+.picker summary .mono {
+  font-weight: 600;
+}
+.picker summary .quiet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker summary::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid var(--ink-3);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.picker details[open] > summary::before {
+  transform: rotate(45deg);
+}
+.picker .count {
+  margin-left: auto;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.picker label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 0 8px 0 18px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.picker label:hover,
+.picker summary:hover {
+  background: var(--panel-2);
+}
+.picker label .mono {
+  font-size: 12px;
+}
+.picker label .unit {
+  margin-left: auto;
+}
+.picker input {
+  accent-color: var(--ink);
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .meaning {
+    visibility: hidden;
+  }
+}

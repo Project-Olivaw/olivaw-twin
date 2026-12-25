@@ -1,0 +1,99 @@
+.runs {
+  display: flex;
+  flex-direction: column;
+}
+.runs .row {
+  display: flex;
+  gap: 6px;
+}
+.runs .notice {
+  margin: 4px 12px 8px;
+}
+.runs > ul {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 8px;
+}
+.runs li + li {
+  margin-top: 2px;
+}
+.runs li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border-radius: var(--r-control);
+}
+.runs li:hover {
+  background: var(--panel-2);
+}
+.runs li.is-a {
+  background: var(--a-soft);
+}
+.runs li.is-b {
+  background: var(--b-soft);
+}
+.run {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 8px 0 8px 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.run .name {
+  font-weight: 500;
+}
+.run .quiet {
+  font-size: 12px;
+}
+.run .line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.run .note {
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+button.slot:hover:not(:disabled) {
+  border-color: var(--b);
+  color: var(--b-ink);
+}
+.slot:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.slot.a {
+  border-color: var(--a);
+  background: var(--a);
+  color: var(--ink);
+  cursor: default;
+}
+.slot.b[aria-pressed='true'],
+.slot.b[aria-pressed='true']:hover {
+  border-color: var(--b);
+  background: var(--b);
+  color: var(--panel);
+}
