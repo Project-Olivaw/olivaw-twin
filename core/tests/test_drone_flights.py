@@ -39,10 +39,10 @@ def weight(name: str) -> float:
 
 @both
 def test_it_hovers_at_the_throttle_of_the_paper(name: str) -> None:
-    supply = {"thrust_at_v": 3.8}           # a bench supply that the firmware arms on, and the thrust given at that voltage
-    p = Params.load(name, supply)
+    volts = 3.8                             # a bench supply that the firmware arms on, and the thrust given at that voltage
+    p = Params.load(name, {"thrust_at_v": volts})
     mo = p.hardware["motors"]
-    log = fly(name, Flight("hover", 6.0, UP, noise=False, volts=3.8), **supply)[0].log
+    log = fly(name, Flight("hover", 6.0, UP, noise=False, volts=volts), thrust_at_v=volts)[0].log
     end = log["truth.t"] > 5.0
     share = weight(name) / (4 * mo["max_thrust_n"])
     duty = float(rotors(p).duty_for(weight(name) / 4, p["thrust_at_v"]).max())
