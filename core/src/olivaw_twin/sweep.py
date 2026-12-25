@@ -96,6 +96,6 @@ def choose(robot: str, scenario: Scenario, name: str, values: Sequence[float], m
     for v, row in zip(tried, rows, strict=True):
         got = np.array([r.get(metric, np.nan) for r in row])
         won = (got > base) if larger else (got < base)
-        middle = {k: float(np.median([r[k] for r in row if k in r])) for k in rows[0][0]}
+        middle = {k: float(np.median([r[k] for r in row if k in r])) for k in rows[0][0] if any(k in r for r in row)}
         out.append(Choice(float(v), middle, float(np.mean(won)) if v != today else 0.0))
     return sorted(out, key=lambda c: c.value)
