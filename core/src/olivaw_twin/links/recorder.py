@@ -8,7 +8,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from ..log import RunWriter, unit_of
+from ..sim.sensors import Tilt
 from ..wire import Device, Sample, describe, ping
 from .source import Source
 
@@ -31,6 +34,8 @@ class Recorder:
         self.samples = 0
         self.refused: dict[str, str] = {}       # groups whose units are wrong: said once, never written
         self.rtt: float | None = None
+        self._tilt: Tilt | None = None          # only for a robot that sends its IMU and no estimate of its own
+        self._tilt_t = 0.0
         self._t0: float | None = None           # robot clock at the start of the run
         self._host0 = 0.0
         self._last = 0.0
@@ -128,8 +133,26 @@ class Recorder:
             self.writer.event(t, f"group {s.group} is not recorded: {e}", "warn")
             self._tell({"kind": "event", "t": t, "level": "warn", "text": str(e)})
             return
+        if s.group == "imu":
+            self._estimate(t, s.values, arrived)
         self.samples += 1
         self._tell({"kind": "sample", "g": s.group, "t": t, "v": s.values, "u": s.units})
+
+    def _estimate(self, t: float, v: dict[str, float], arrived: float) -> None:
+        """Roll and pitch for a robot that does not work them out: the filter the simulator uses, so both compare."""
+        names = ("ax", "ay", "az", "gx", "gy", "gz")
+        if self.writer is None or self.adapter or not all(n in v for n in names):
+            return
+        if any(i.group == "est" for g in self.device.items.values() for i in g.values()):
+            return
+        gap = t - self._tilt_t
+        if self._tilt is None or not 0 < gap < 0.2:     # the first one, a restart or a hole: begin from gravity
+            self._tilt, gap = Tilt(), 0.01
+        self._tilt_t = t
+        roll, pitch = self._tilt.update(np.array([v[n] for n in names]), gap)
+        self.writer.write("est", t, {"roll": roll, "pitch": pitch}, arrived)
+        self._tell({"kind": "sample", "g": "est", "t": t, "v": {"roll": roll, "pitch": pitch},
+                    "u": {"roll": "rad", "pitch": "rad"}})
 
     def _tell(self, message: dict[str, Any]) -> None:
         if self.listener:
@@ -139,4 +162,5 @@ class Recorder:
         """Finish the file. Without a single frame there is no file, and the caller should say so."""
         self.source.close()
         if self.writer:
-            self.writer.close("ok", lost=self.device.lost, undescribed=self.device.unknown)
+            ours = {"est": "worked out by the recorder from the imu"} if self._tilt else {}
+            self.writer.close("ok", lost=self.device.lost, undescribed=self.device.unknown, **ours)

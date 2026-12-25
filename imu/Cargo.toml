@@ -1,0 +1,24 @@
+[package]
+name = "olivaw-imu"
+description = "MPU-6500 over async I2C, in the robot's axes, with the scales the telemetry sends: no_std, integers only"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/Project-Olivaw/olivaw-twin"
+rust-version = "1.85"
+publish = false
+
+[dependencies]
+embedded-hal-async = "1.0"
+olivaw-wire = { path = "../wire" }
+
+[dev-dependencies]
+embedded-hal-mock = { version = "0.11", default-features = false, features = ["eh1", "embedded-hal-async"] }
+embassy-futures = "0.1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
