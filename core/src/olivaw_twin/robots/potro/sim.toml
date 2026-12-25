@@ -27,6 +27,12 @@ unit = "mm"
 status = "estimated"
 source = "check.json, build no_voice: from axle height"
 
+[rear_phase_deg]
+value = 0.0
+unit = "deg"
+status = "estimated"
+source = "how far the rear cranks run ahead of the drawing: 0 as drawn, 36 for each tooth the chains are moved. Look at the robot to know it."
+
 [crank_g]
 value = 6.0
 unit = "g"

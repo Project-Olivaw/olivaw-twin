@@ -68,6 +68,8 @@ class Model(Robot):
         """World-side (x, z) of a leg's joints, robot frame, for a front-left crank angle."""
         fore, side = LEGS[leg]
         own = crank + (0.0 if side > 0 else math.pi)            # left and right cranks are opposed
+        if fore < 0:
+            own += math.radians(self.p["rear_phase_deg"])       # how many teeth the chains were moved
         p = solve(self.p.hardware["linkage"], own if fore > 0 else math.pi - own)
         return {n: (fore * (self.axle_x - q[0]), q[1]) for n, q in p.items()}
 
