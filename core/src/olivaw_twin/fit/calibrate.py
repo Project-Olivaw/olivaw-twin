@@ -21,6 +21,7 @@ import numpy as np
 from scipy.optimize import differential_evolution
 
 from ..log import Run, read
+from ..robots import scenarios
 from ..sim.params import Params
 from ..sim.runner import Policy, simulate
 from ..sim.scenario import Scenario
@@ -49,8 +50,9 @@ def replay(run: Run) -> Policy:
 def scenario_of(run: Run) -> Scenario:
     """The test a run was made in, as far as the file says it."""
     raw = json.loads(run.meta.get("scenario", "{}"))
-    keep = {k: raw[k] for k in ("ground", "ramp_deg", "step_mm", "rough_mm", "start_m", "friction", "payload_g") if k in raw}
-    return Scenario(raw.get("name", "replay"), seconds=run.duration, **keep)
+    kind = type(scenarios(run.robot).get(raw.get("name", ""), Scenario("replay")))      # a robot may have a class of its own
+    keep = {k: raw[k] for k in kind.PLACE if k in raw}
+    return kind(raw.get("name", "replay"), seconds=run.duration, **keep)
 
 
 def _again(robot: str, path: str, changes: dict[str, float], seed: int) -> Run:

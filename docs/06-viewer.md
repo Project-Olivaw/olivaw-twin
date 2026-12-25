@@ -65,8 +65,7 @@ the events, and how many samples arrive each second.
 *The robot in this picture is a test program, not hardware.*
 
 If the robot stops talking, the page says so and counts the seconds. The round trip and the lost
-frames are written to the file as `link.rtt` and `link.lost`, but the recorder does not send them to
-the live page yet: there they read "not sent".
+frames are shown when the robot's link can tell them, and are in the file as `link.rtt` and `link.lost`.
 
 ## On a narrow window
 

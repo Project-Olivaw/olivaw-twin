@@ -1,0 +1,162 @@
+# Olivaw Rover: numbers only the simulation needs. The rest comes from hardware.toml, a copy of
+# olivaw-rover/hardware/params.toml that `twin sync` refreshes (wheels, encoder, gyro, the PI's limits).
+#
+# The robot is not built: NOTHING here was measured.
+#
+# status: measured, fitted, datasheet, quoted, estimated. Meanings: robots/potro/sim.toml.
+# range: what `twin fit` may try. No range means it is not up for fitting.
+
+[total_mass_g]
+value = 2033.0
+unit = "g"
+status = "estimated"
+source = "olivaw-rover/hardware/cad/CAD_REPORT.md: the bare robot, no shell, 120 g of it a guess for wires. Weigh it."
+
+[com_x_mm]
+value = 11.2
+unit = "mm"
+status = "estimated"
+source = "CAD_REPORT.md, ahead of the centre of the four wheels. Weigh the front and the rear axle apart to measure it."
+range = [-10.0, 35.0]
+
+[com_y_mm]
+value = -0.9
+unit = "mm"
+status = "estimated"
+source = "CAD_REPORT.md. Weigh the left and the right wheels apart to measure it."
+
+[com_z_mm]
+value = 88.8
+unit = "mm"
+status = "estimated"
+source = "CAD_REPORT.md, from the floor. Tilt it sideways until it balances on two wheels: tan(angle) = half track / height."
+range = [60.0, 120.0]
+
+[roll_inertia_kgm2]
+value = 0.0073
+unit = "kg m2"
+status = "estimated"
+source = "body without wheels: boxes of the parts in hardware.toml and CAD_REPORT.md at their places; that sum gives 2024 g and a centre 90 mm up"
+
+[pitch_inertia_kgm2]
+value = 0.0112
+unit = "kg m2"
+status = "estimated"
+source = "the same sum"
+
+[yaw_inertia_kgm2]
+value = 0.0106
+unit = "kg m2"
+status = "estimated"
+source = "the same sum. Hang it from two threads and time the twist to measure it."
+
+[wheel_mass_g]
+value = 50.0
+unit = "g"
+status = "estimated"
+source = "CAD_REPORT.md: 14 g hub and 36 g tyre"
+
+[wheel_inertia_kgm2]
+value = 0.000062
+unit = "kg m2"
+status = "estimated"
+source = "the hub as a disc of 36 mm radius, the tyre as a ring between 35 and 40 mm"
+
+[tyre_radius_left_mm]
+value = 40.0
+unit = "mm"
+status = "estimated"
+source = "hardware.toml, unloaded. A tyre is never its drawing: drive 2 m along a tape and count (olivaw-rover/docs/05)."
+range = [38.5, 41.0]
+
+[tyre_radius_right_mm]
+value = 40.0
+unit = "mm"
+status = "estimated"
+source = "as on the left"
+range = [38.5, 41.0]
+
+[floor_friction]
+value = 0.7
+unit = "1"
+status = "estimated"
+source = "TPU on wood or tile; tables give 0.4 to 1.0. Tilt the floor board until the braked robot slides to measure it."
+range = [0.2, 1.3]
+
+[motor_stall_nm]
+value = 0.588
+unit = "Nm"
+status = "quoted"
+source = "hardware.toml [motor]: 6 kgf.cm at 12 V, a seller's table. A lever on the wheel and a kitchen scale measure it."
+range = [0.20, 0.80]
+
+[motor_no_load_rpm]
+value = 128.0
+unit = "rpm"
+status = "quoted"
+source = "hardware.toml [motor], at 12 V. The encoder measures it with the wheels in the air."
+range = [90.0, 150.0]
+
+[motor_stall_a]
+value = 1.5
+unit = "A"
+status = "quoted"
+source = "hardware.toml [motor], at 12 V"
+
+[rotor_inertia_gmm2]
+value = 800.0
+unit = "gmm2"
+status = "estimated"
+source = "a 370-size rotor: 22 g, 8.5 mm radius. Times 46.8 squared at the wheel. The step test of olivaw-rover/docs/04 measures it."
+range = [300.0, 2000.0]
+
+[drive_friction_nm]
+value = 0.03
+unit = "Nm"
+status = "estimated"
+source = "dry friction at one wheel. Between two hints in hardware.toml: 0.05 A without load (0.02 Nm) and a dead band of 80 per mille (0.047 Nm)."
+range = [0.01, 0.08]
+
+[battery_v]
+value = 11.4
+unit = "V"
+status = "estimated"
+source = "3S pack, three quarters charged, no load. 12.6 V full, 10.5 V where it must stop."
+range = [10.5, 12.6]
+
+[battery_ohm]
+value = 0.05
+unit = "ohm"
+status = "estimated"
+source = "three cells and the wiring, as in robots/potro/sim.toml. The BTS7960's 0.02 ohm is inside this."
+
+[electronics_a]
+value = 0.0
+unit = "A"
+status = "estimated"
+source = "the motors have their own pack (hardware.toml power.motor_rail); the Jetson hangs on the other one"
+
+[gyro_bias_dps]
+value = 0.3
+unit = "deg/s"
+status = "estimated"
+source = "olivaw-rover/sim model.Truth. The chip's datasheet allows 5. The firmware learns it while the wheels stand still."
+
+[gyro_scale]
+value = 1.02
+unit = "1"
+status = "estimated"
+source = "olivaw-rover/sim model.Truth; the datasheet allows 3 percent. Ten turns against a mark on the floor measure it."
+range = [0.97, 1.03]
+
+[imu_x_mm]
+value = 60.0
+unit = "mm"
+status = "estimated"
+source = "CAD_REPORT.md: flat on the front end of the carrier board"
+
+[imu_z_mm]
+value = 72.0
+unit = "mm"
+status = "estimated"
+source = "on its pins above the lower deck; the same drawing"

@@ -21,7 +21,9 @@ export class Actor {
     this.root.add(...this.bodies);
     const real = mesh ? partsByBody(mesh) : null;
     scene.bodies.forEach((name, i) => {
-      for (const { part, geometry } of real?.get(name) ?? []) this.add(i, geometry, new Color(part.color));
+      for (const { part, geometry } of real?.get(name) ?? []) {
+        this.add(i, geometry, new Color(part.color)).rotation.y = scene.mesh_turn?.[name] ?? 0;
+      }
     });
     for (const g of scene.geoms) {
       // a body with real parts does not need the simple shapes; one without keeps them, so nothing vanishes

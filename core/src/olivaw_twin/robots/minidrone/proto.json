@@ -1,0 +1,335 @@
+[
+ {
+  "name": "setpoint",
+  "kind": "command",
+  "hex": "d8010100a40124fafa007cfc1987",
+  "serial_hex": "0004d8010106a40124fafa057cfc198700",
+  "fields": {
+   "seq": 1,
+   "throttle_permille": 420,
+   "roll_cdeg": -1500,
+   "pitch_cdeg": 250,
+   "yaw_rate_ddps": -900
+  }
+ },
+ {
+  "name": "arm",
+  "kind": "command",
+  "hex": "d80207005aa573b6",
+  "serial_hex": "0004d80207055aa573b600",
+  "fields": {
+   "seq": 7
+  }
+ },
+ {
+  "name": "stop",
+  "kind": "command",
+  "hex": "d803ffff5fed",
+  "serial_hex": "0007d803ffff5fed00",
+  "fields": {
+   "seq": 65535
+  }
+ },
+ {
+  "name": "stop_seq_zero",
+  "kind": "command",
+  "hex": "d803000050f0",
+  "serial_hex": "0003d803010350f000",
+  "fields": {
+   "seq": 0
+  }
+ },
+ {
+  "name": "motor_test",
+  "kind": "legacy_command",
+  "hex": "d8040900029600e80344aa",
+  "serial_hex": "0004d8040903029605e80344aa00",
+  "fields": {
+   "seq": 9,
+   "motor": 2,
+   "duty_permille": 150,
+   "duration_ms": 1000,
+   "token": 0
+  }
+ },
+ {
+  "name": "motor_test_token",
+  "kind": "command",
+  "hex": "d8041300029600e803175ac827",
+  "serial_hex": "0004d8041303029607e803175ac82700",
+  "fields": {
+   "seq": 19,
+   "motor": 2,
+   "duty_permille": 150,
+   "duration_ms": 1000,
+   "token": 23063
+  }
+ },
+ {
+  "name": "throttle_cap",
+  "kind": "command",
+  "hex": "d8050a002c01b0bf",
+  "serial_hex": "0004d8050a052c01b0bf00",
+  "fields": {
+   "seq": 10,
+   "permille": 300
+  }
+ },
+ {
+  "name": "ping",
+  "kind": "command",
+  "hex": "d8060b005ac7",
+  "serial_hex": "0004d8060b035ac700",
+  "fields": {
+   "seq": 11
+  }
+ },
+ {
+  "name": "props_off",
+  "kind": "command",
+  "hex": "d8070c00f50f01da68",
+  "serial_hex": "0004d8070c06f50f01da6800",
+  "fields": {
+   "seq": 12,
+   "confirmed": true
+  }
+ },
+ {
+  "name": "props_off_clear",
+  "kind": "command",
+  "hex": "d8070d00f50f00aad2",
+  "serial_hex": "0004d8070d03f50f03aad200",
+  "fields": {
+   "seq": 13,
+   "confirmed": false
+  }
+ },
+ {
+  "name": "calibrate_gyro",
+  "kind": "command",
+  "hex": "d8080e000120aa",
+  "serial_hex": "0004d8080e040120aa00",
+  "fields": {
+   "seq": 14,
+   "what": 1
+  }
+ },
+ {
+  "name": "calibrate_level",
+  "kind": "command",
+  "hex": "d8080f000273ad",
+  "serial_hex": "0004d8080f040273ad00",
+  "fields": {
+   "seq": 15,
+   "what": 2
+  }
+ },
+ {
+  "name": "get_info",
+  "kind": "command",
+  "hex": "d8091000e234",
+  "serial_hex": "0004d8091003e23400",
+  "fields": {
+   "seq": 16
+  }
+ },
+ {
+  "name": "set_param",
+  "kind": "command",
+  "hex": "d80a1100020000a03f3f02",
+  "serial_hex": "0004d80a1102020105a03f3f0200",
+  "fields": {
+   "seq": 17,
+   "id": "rate_kd",
+   "value": 1.25
+  }
+ },
+ {
+  "name": "get_param",
+  "kind": "command",
+  "hex": "d80b1200057a47",
+  "serial_hex": "0004d80b1204057a4700",
+  "fields": {
+   "seq": 18,
+   "id": "yaw_ki"
+  }
+ },
+ {
+  "name": "telemetry",
+  "kind": "reply",
+  "hex": "d881f40140e201000200a6d204c9fd2823f1ff1400b80b9effd400cc03e7ff210038136ffe64038d0fb202bc02a802c6021e0f2c019c01ef07258f",
+  "serial_hex": "0008d881f40140e20102020ba6d204c9fd2823f1ff1406b80b9effd406cc03e7ff211b38136ffe64038d0fb202bc02a802c6021e0f2c019c01ef07258f00",
+  "fields": {
+   "seq": 500,
+   "ms": 123456,
+   "state": "armed",
+   "reason": "boot",
+   "flags": 166,
+   "rpy_cdeg": [
+    1234,
+    -567,
+    9000
+   ],
+   "gyro_ddps": [
+    -15,
+    20,
+    3000
+   ],
+   "accel_mg": [
+    -98,
+    212,
+    972
+   ],
+   "raw_gyro": [
+    -25,
+    33,
+    4920
+   ],
+   "raw_accel": [
+    -401,
+    868,
+    3981
+   ],
+   "duty_permille": [
+    690,
+    700,
+    680,
+    710
+   ],
+   "vbat_mv": 3870,
+   "throttle_cap_permille": 300,
+   "loop_us": 412,
+   "period_us": 2031
+  }
+ },
+ {
+  "name": "telemetry_idle",
+  "kind": "reply",
+  "hex": "d88100000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000e80300000000c2d8",
+  "serial_hex": "0003d88101010101010201010101010101010101010101010101010101010101010101010101010101010101010101010101010103e80301010103c2d800",
+  "fields": {
+   "seq": 0,
+   "ms": 0,
+   "state": "disarmed",
+   "reason": "boot",
+   "flags": 0,
+   "rpy_cdeg": [
+    0,
+    0,
+    0
+   ],
+   "gyro_ddps": [
+    0,
+    0,
+    0
+   ],
+   "accel_mg": [
+    0,
+    0,
+    0
+   ],
+   "raw_gyro": [
+    0,
+    0,
+    0
+   ],
+   "raw_accel": [
+    0,
+    0,
+    0
+   ],
+   "duty_permille": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "vbat_mv": 0,
+   "throttle_cap_permille": 1000,
+   "loop_us": 0,
+   "period_us": 0
+  }
+ },
+ {
+  "name": "ack",
+  "kind": "reply",
+  "hex": "d88203000407000ad0f2",
+  "serial_hex": "0004d88203030407040ad0f200",
+  "fields": {
+   "seq": 3,
+   "command_type": 4,
+   "command_seq": 7,
+   "code": "props_not_confirmed"
+  }
+ },
+ {
+  "name": "info",
+  "kind": "reply",
+  "hex": "d88304000100010000702c01b80bf40162a1",
+  "serial_hex": "0004d8830402010201010a702c01b80bf40162a100",
+  "fields": {
+   "seq": 4,
+   "proto": 1,
+   "fw": [
+    0,
+    1,
+    0
+   ],
+   "board": 0,
+   "who_am_i": 112,
+   "motor_test_max_permille": 300,
+   "motor_test_max_ms": 3000,
+   "loop_hz": 500
+  }
+ },
+ {
+  "name": "param",
+  "kind": "reply",
+  "hex": "d8840500000000f4410000f0400000f042f5b2",
+  "serial_hex": "0004d8840501010103f4410103f0400105f042f5b200",
+  "fields": {
+   "seq": 5,
+   "id": "rate_kp",
+   "value": 30.5,
+   "min": 7.5,
+   "max": 120.0
+  }
+ },
+ {
+  "name": "token",
+  "kind": "reply",
+  "hex": "d88506000c00175ad768",
+  "serial_hex": "0004d88506020c05175ad76800",
+  "fields": {
+   "seq": 6,
+   "command_seq": 12,
+   "token": 23063
+  }
+ },
+ {
+  "name": "status",
+  "kind": "reply",
+  "hex": "d886f50140e2010020f1000002800216a3",
+  "serial_hex": "0008d886f50140e2010320f1010602800216a300",
+  "fields": {
+   "seq": 501,
+   "ms": 123456,
+   "ticks": 61728,
+   "test_motor": 2,
+   "test_left_ms": 640
+  }
+ },
+ {
+  "name": "status_idle",
+  "kind": "reply",
+  "hex": "d88601000000000000000000ff00000e8f",
+  "serial_hex": "0004d88601010101010101010102ff01030e8f00",
+  "fields": {
+   "seq": 1,
+   "ms": 0,
+   "ticks": 0,
+   "test_motor": 255,
+   "test_left_ms": 0
+  }
+ }
+]

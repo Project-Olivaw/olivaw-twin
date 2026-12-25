@@ -41,7 +41,7 @@ def pick(table, name, default):
 
 
 def main(folder: Path) -> None:
-    robot = Model(Params.load("potro"), LIBRARY["stand"], 0)
+    robot = Model(Params.load("potro", {"rear_phase_deg": 0.0}), LIBRARY["stand"], 0)      # the pose of the CAD
     m, d = robot.m, robot.d
     mujoco.mj_kinematics(m, d)
     root, turn = d.xpos[robot.body].copy(), d.xmat[robot.body].reshape(3, 3).copy()

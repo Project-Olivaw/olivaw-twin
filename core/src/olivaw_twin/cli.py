@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 import time
 import tomllib
@@ -41,12 +40,17 @@ def _run(path: str) -> Path:
     raise SystemExit(f"no such run: {path}")
 
 
-def _scenario(a: argparse.Namespace):
-    from .sim import LIBRARY
+def _named(robot: str | None, name: str):
+    from .robots import scenarios
 
-    if a.scenario not in LIBRARY:
-        raise SystemExit(f"no scenario {a.scenario}; there is: {', '.join(LIBRARY)}")
-    s = LIBRARY[a.scenario]
+    there = scenarios(robot or "")
+    if name not in there:
+        raise SystemExit(f"no scenario {name}; there is: {', '.join(there)}")
+    return there[name]
+
+
+def _scenario(a: argparse.Namespace):
+    s = _named(a.robot, a.scenario)
     changes = {k: v for k, v in (("seconds", a.seconds), ("ramp_deg", a.ramp), ("step_mm", a.step), ("rough_mm", a.rough),
                                  ("payload_g", a.payload)) if v is not None}
     return s.with_(**changes)
@@ -111,18 +115,26 @@ def choose(a: argparse.Namespace) -> int:
 def record(a: argparse.Namespace) -> int:
     """Listen to a robot and write what it says."""
     from .links import Recorder, SerialSource, UdpSource, serial_ports
-    from .robots import adapter
+    from .robots import adapter, dialect
     from .server import Server
+    from .wire.frames import MAGIC
 
     if a.list:
         for port, what in serial_ports():
             print(f"{port}  {what}")
         return 0
-    source = UdpSource(a.udp_port, a.ip) if a.udp else SerialSource(a.port, a.baud)
+    own = dialect(a.robot) if a.robot and not a.text else None
+    if own and a.udp:                       # this robot waits to be spoken to
+        source = UdpSource(0, a.ip or own.host, own.magic, own.port)
+    elif a.udp:
+        source = UdpSource(a.udp_port, a.ip)
+    else:
+        source = SerialSource(a.port, a.baud, own.magic if own else MAGIC)
     out = Path(a.out) if a.out else _new(a.robot or "robot", f"real-{a.name}" if a.name else "real")
     server = None if a.no_view else Server(RUNS, a.view_port).start()
     rec = Recorder(source, out, a.robot, adapter(a.robot) if a.robot and a.text else None,
-                   server.live.tell if server else None, a.note or "")
+                   server.live.tell if server else None, a.note or "", dialect=own,
+                   scenario=_named(a.robot, a.scenario) if a.scenario else None)
     print(f"listening on {source.where}, Ctrl-C to stop" + (f"; watch it at {server.url}/#live" if server else ""))
     started = shown = time.monotonic()
     try:
@@ -131,7 +143,7 @@ def record(a: argparse.Namespace) -> int:
             if time.monotonic() - shown >= 1.0:
                 shown = time.monotonic()
                 delay = f", {rec.rtt * 1000:.0f} ms there and back" if rec.rtt else ""
-                who = rec.device.name or "(nobody yet)"
+                who = rec.device.name or (rec.robot if rec.writer else None) or "(nobody yet)"
                 print(f"\r{who}: {rec.samples} samples, {rec.device.lost} lost{delay}   ", end="", flush=True)
     except KeyboardInterrupt:
         pass
@@ -314,24 +326,26 @@ def render(a: argparse.Namespace) -> int:
 
 
 def sync(a: argparse.Namespace) -> int:
-    """Copy each robot's hardware/params.toml from the repo next to this one."""
-    from .robots import SOURCES
+    """Refresh what each robot's folder takes from its own repo, next to this one: its numbers, its model."""
+    from .robots import copies, fetch
     from .sim.params import ROBOTS
 
     stale = 0
-    for name, where in SOURCES.items():
-        src, dst = REPO.parent / where, ROBOTS / name / "hardware.toml"
-        if not src.is_file():
-            print(f"{name:12s} its repo is not here, kept the copy")
-        elif dst.is_file() and dst.read_bytes() == src.read_bytes():
-            print(f"{name:12s} up to date")
-        elif a.check:
-            print(f"{name:12s} STALE: run `twin sync`")
-            stale += 1
-        else:
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, dst)
-            print(f"{name:12s} updated")
+    for name, files in copies().items():
+        for file, source in files.items():
+            dst, label = ROBOTS / name / file, f"{name:12s} {file:14s}"
+            now = fetch(source, REPO.parent)
+            if now is None:
+                print(f"{label} its repo is not here, kept the copy")
+            elif dst.is_file() and dst.read_bytes() == now:
+                print(f"{label} up to date")
+            elif a.check:
+                print(f"{label} STALE: run `twin sync`")
+                stale += 1
+            else:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(now)
+                print(f"{label} updated")
     return min(stale, 1)
 
 
@@ -348,7 +362,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     def world(q: argparse.ArgumentParser, robot: bool = True) -> None:
         if robot:
             q.add_argument("robot")
-        q.add_argument("--scenario", default="flat", help="stand, flat, start-stop, turn, ramp, step, rough, slippery, push, load")
+        q.add_argument("--scenario", default="flat", help="stand, flat, start-stop, turn, ramp, step, rough, slippery, push, load, "
+                       "or one of the robot's own (its scenarios.py)")
         q.add_argument("--seconds", type=float)
         q.add_argument("--ramp", type=float, metavar="DEG")
         q.add_argument("--step", type=float, metavar="MM")
@@ -384,6 +399,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     q.add_argument("--seconds", type=float)
     q.add_argument("--name", help="a word for the file name")
     q.add_argument("--note", help="what was special: floor, load, battery")
+    q.add_argument("--scenario", help="which of the robot's scenarios this is, so that `twin twin` repeats it in the same place")
     q.add_argument("--out")
     q.add_argument("--list", action="store_true", help="show the USB ports")
     q.add_argument("--no-view", action="store_true")

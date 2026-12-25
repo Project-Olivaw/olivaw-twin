@@ -4,6 +4,7 @@ import socket
 import struct
 import threading
 import time
+from typing import Any
 
 import pytest
 
@@ -86,7 +87,8 @@ def test_a_wrong_unit_is_said_and_not_written(tmp_path):
 
 def test_over_wifi_with_ping(tmp_path):
     src = UdpSource(port=0)
-    rec = Recorder(src, tmp_path / "wifi.mcap")
+    told: list[dict[str, Any]] = []
+    rec = Recorder(src, tmp_path / "wifi.mcap", listener=told.append)
     stop = threading.Event()
 
     def robot():
@@ -118,5 +120,7 @@ def test_over_wifi_with_ping(tmp_path):
     rec.close()
     run = read(tmp_path / "wifi.mcap")
     assert len(run.get("imu.ax")[0]) > 100
+    live = [m for m in told if m.get("g") == "link"]
+    assert live and live[0]["v"]["rtt"] > 0 and live[0]["u"] == {"rtt": "s", "lost": "1"}
     assert run.has("link.rtt") and 0 < run.get("link.rtt")[1][0] < 0.05
     assert abs(run.duration - 1.5) < 0.2

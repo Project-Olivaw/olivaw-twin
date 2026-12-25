@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Protocol
 
-from ..wire.frames import on_stream, valid
+from ..wire.frames import MAGIC, on_stream, valid
 from ..wire.stream import StreamDecoder
 
 Arrival = tuple[float, str, bytes | str]
@@ -35,7 +35,7 @@ def serial_ports() -> list[tuple[str, str]]:
 class SerialSource:
     """A USB cable. Frames and the robot's text log share it."""
 
-    def __init__(self, port: str | None = None, baud: int = 115200) -> None:
+    def __init__(self, port: str | None = None, baud: int = 115200, magic: int = MAGIC) -> None:
         import serial
 
         if port is None:
@@ -48,7 +48,7 @@ class SerialSource:
         self._s = serial.Serial(baudrate=baud, timeout=0.05)
         self._s.port, self._s.dtr, self._s.rts = port, False, False
         self._s.open()
-        self._d = StreamDecoder()
+        self._d = StreamDecoder(magic)
         self.where = port
 
     def read(self) -> Iterator[Arrival]:
@@ -65,9 +65,10 @@ class SerialSource:
 
 
 class UdpSource:
-    """Wi-Fi: every datagram is one frame, or a line of text. Only the first robot heard is recorded."""
+    """Wi-Fi: every datagram is one frame, or a line of text. Only the first robot heard is recorded.
+    With `peer_port` the robot is the one that waits to be spoken to, at `peer`."""
 
-    def __init__(self, port: int = UDP_PORT, peer: str | None = None) -> None:
+    def __init__(self, port: int = UDP_PORT, peer: str | None = None, magic: int = MAGIC, peer_port: int | None = None) -> None:
         self._s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
@@ -75,7 +76,8 @@ class UdpSource:
         self._s.settimeout(0.05)
         self.port = self._s.getsockname()[1]
         self._host = peer
-        self._peer: tuple[str, int] | None = None
+        self._magic = magic
+        self._peer: tuple[str, int] | None = (peer, peer_port) if peer and peer_port else None
         self.where = f"udp {self.port}"
         self.strangers = 0
 
@@ -85,7 +87,7 @@ class UdpSource:
         except TimeoutError:
             return
         now = time.monotonic()
-        ours = valid(data)
+        ours = valid(data, self._magic)
         # until one is known, only a frame makes a robot; after that, only its own address counts
         wanted = self._peer[0] if self._peer else self._host or (addr[0] if ours else None)
         if addr[0] != wanted or (self._peer is None and not ours):
@@ -105,10 +107,10 @@ class UdpSource:
 class FileSource:
     """Raw bytes saved from a serial port, for tests and for looking again at a capture."""
 
-    def __init__(self, path: Path | str, chunk: int = 256) -> None:
+    def __init__(self, path: Path | str, chunk: int = 256, magic: int = MAGIC) -> None:
         self._data = Path(path).read_bytes()
         self._chunk = chunk
-        self._d = StreamDecoder()
+        self._d = StreamDecoder(magic)
         self._at = 0
         self.where = str(path)
         self.done = False

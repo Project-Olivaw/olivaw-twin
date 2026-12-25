@@ -1,0 +1,184 @@
+# Minidrone (kit with the XW_Z1 board): numbers only the simulation needs. The rest comes from hardware.toml, a copy of
+# olivaw-minidrone/hardware/params.toml that `twin sync` refreshes. NOTHING HERE WAS MEASURED, and nearly every
+# number of hardware.toml that matters in flight carries [measure] as well.
+#
+# status: measured  - read from the real part or robot (say how in `source`)
+#         fitted    - found by `twin fit` from a real run (the run is in `source`)
+#         datasheet - from the maker's document
+#         quoted    - what sellers say, not checked
+#         estimated - a reasoned guess
+# range: what `twin fit` may try, and what `twin spread` draws from.
+# A *_scale is the real thing over what hardware.toml says: the firmware flies on hardware.toml, the simulated
+# drone on hardware.toml times the scale. That is how a wrong guess is tried without touching the firmware.
+
+[total_mass_g]
+value = 82.8
+unit = "g"
+status = "estimated"
+source = "olivaw-minidrone docs/derivations/01: 16 board + 9.6 DevKit + 20 battery + 8 bumper + 4 x 7.3 at the corners. The designer gives about 80 g for the original. Weigh it ready to fly."
+range = [72.0, 95.0]
+
+[com_x_mm]
+value = 0.0
+unit = "mm"
+status = "estimated"
+source = "olivaw-minidrone hardware/params.toml [mass] puts it over the centre of the board. Balance the drone on a ruler edge, across."
+range = [-4.0, 4.0]
+
+[com_y_mm]
+value = 0.0
+unit = "mm"
+status = "estimated"
+source = "the same, along"
+range = [-4.0, 4.0]
+
+[com_z_mm]
+value = 0.0
+unit = "mm"
+status = "estimated"
+source = "[mass] cg_above_pcb_mm = 0, [measure]. The parts list with the heights of hardware.toml gives about +4 mm. Balance it on edge."
+
+[ixx_kg_m2]
+value = 8.14e-5
+unit = "kg m2"
+status = "estimated"
+source = "olivaw-minidrone sim/src/mini_sim/params.py, inertia_kg_m2: the parts list as plates, rods and points (docs/derivations/01). Swing it on two threads, or fit it on the tether."
+range = [5.5e-5, 1.2e-4]
+
+[iyy_kg_m2]
+value = 8.46e-5
+unit = "kg m2"
+status = "estimated"
+source = "the same"
+range = [5.5e-5, 1.2e-4]
+
+[izz_kg_m2]
+value = 1.617e-4
+unit = "kg m2"
+status = "estimated"
+source = "the same. Hang it by two parallel threads and time the twist."
+range = [1.1e-4, 2.4e-4]
+
+[thrust_scale]
+value = 1.0
+unit = "1"
+status = "estimated"
+source = "real thrust over [motors] max_thrust_n = 0.35 N, a guess of olivaw-minidrone: no source publishes the thrust of these motors (docs/sources/05-datasheets.md, D10). Kitchen scale, docs/11-tuning.md."
+range = [0.5, 1.3]
+
+[motor_m1]
+value = 1.0
+unit = "1"
+status = "estimated"
+source = "this motor's share of the thrust of the four. The repo's own worst case is 3 % apart. Thrust stand, all four, one charge."
+range = [0.9, 1.1]
+
+[motor_m2]
+value = 1.0
+unit = "1"
+status = "estimated"
+source = "the same"
+range = [0.9, 1.1]
+
+[motor_m3]
+value = 1.0
+unit = "1"
+status = "estimated"
+source = "the same"
+range = [0.9, 1.1]
+
+[motor_m4]
+value = 1.0
+unit = "1"
+status = "estimated"
+source = "the same"
+range = [0.9, 1.1]
+
+[thrust_at_v]
+value = 4.2
+unit = "V"
+status = "estimated"
+source = "hardware.toml [motors] max_thrust_n: one motor, full duty, fresh cell. Write down the voltage of every point on the scale."
+
+[motor_lag_scale]
+value = 1.0
+unit = "1"
+status = "estimated"
+source = "on [motors] time_constant_s = 0.050, a guess. Step on the tether, docs/11-tuning.md section 3."
+range = [0.5, 1.6]
+
+[drag_torque_scale]
+value = 1.0
+unit = "1"
+status = "estimated"
+source = "on [motors] torque_to_thrust_m = 0.008, a guess for a 75 mm propeller. Fit it from a yaw step on a string."
+range = [0.4, 2.0]
+
+[drag_scale]
+value = 1.0
+unit = "1"
+status = "estimated"
+source = "on both drags of hardware.toml [aero], which the repo calls guesses. Fly it level at a known tilt past a tape measure and read the speed it settles at."
+range = [0.2, 3.0]
+
+[motor_a_per_n]
+value = 6.83
+unit = "A/N"
+status = "estimated"
+source = "hardware.toml [motors] hover_current_a = 1.0 A, a guess, over the hover duty 0.721 and thrust 0.203 N. The motor constant of a like motor (46000 rpm at 3.7 V, docs/sources/05-datasheets.md D10) gives 10.4 instead. Ammeter in the battery lead, one motor, on the scale."
+range = [6.0, 13.0]
+
+[electronics_a]
+value = 0.12
+unit = "A"
+status = "estimated"
+source = "an ESP32 with its radio on, the figure potro uses. Read it on the bench supply with the motors off."
+
+[pack_ohm]
+value = 0.08
+unit = "ohm"
+status = "estimated"
+source = "a 900 mAh 25C cell, its leads and a PH 2.0 plug rated 2 A. No battery is owned yet. Voltage at rest minus voltage at hover, over the current: docs/11-tuning.md section 5 calls 0.5 V a weak cell."
+range = [0.04, 0.25]
+
+[cell_80_v]
+value = 4.02
+unit = "V"
+status = "estimated"
+source = "open voltage of a common LiPo cell with 80 % left. Stop at a known mAh, wait a minute, read the pack."
+
+[cell_50_v]
+value = 3.83
+unit = "V"
+status = "estimated"
+source = "the same with 50 % left"
+
+[cell_20_v]
+value = 3.71
+unit = "V"
+status = "estimated"
+source = "the same with 20 % left"
+
+[cell_empty_v]
+value = 3.3
+unit = "V"
+status = "estimated"
+source = "the same when it is flat"
+
+[accel_bias_g]
+value = 0.02
+unit = "1"
+status = "estimated"
+source = "g, one sigma. An uncalibrated MEMS accelerometer is a few hundredths of a g off. The firmware can trim it (Calibrate level), and here nobody has. Read est.roll and est.pitch on a level table, then turned half a turn."
+
+[foot_friction]
+value = 0.4
+unit = "1"
+status = "estimated"
+source = "bare PCB feet on wood or tile. Tilt the board until the drone slides."
+
+[hard_landing_m_s]
+value = 2.5
+unit = "m/s"
+status = "estimated"
+source = "the limit of olivaw-minidrone sim/tests/test_sitl.py for the touchdown after a lost link. A fall from 32 cm. Drop the bare frame to find what it takes."

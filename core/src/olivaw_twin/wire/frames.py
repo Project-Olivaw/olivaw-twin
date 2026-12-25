@@ -30,9 +30,9 @@ def crc16(data: bytes) -> int:
     return crc
 
 
-def valid(frame: bytes) -> bool:
+def valid(frame: bytes, magic: int = MAGIC) -> bool:
     """Magic, length and checksum are right."""
-    return (5 <= len(frame) <= MAX_FRAME and frame[0] == MAGIC
+    return (5 <= len(frame) <= MAX_FRAME and frame[0] == magic
             and crc16(frame[:-2]) == int.from_bytes(frame[-2:], "little"))
 
 

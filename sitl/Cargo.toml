@@ -1,0 +1,5 @@
+# Firmware as a program for this computer, for the robots whose own repo has no such program yet.
+# Only the thin wrapper lives here: the code that decides comes from the robot's repo, next to this one.
+[workspace]
+resolver = "2"
+members = ["sesame-sitl"]

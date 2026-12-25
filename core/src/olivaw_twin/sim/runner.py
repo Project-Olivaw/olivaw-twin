@@ -68,26 +68,28 @@ def simulate(robot: str, scenario: Scenario, *, policy: Policy | None = None, pa
             if writer:
                 writer.write(g, r.t, values)
 
-    fell = False
+    fell = over = False
     try:
         for i in range(steps + 1):
-            if i % every_log == 0:
-                record()
-            if writer and i % every_pose == 0:
-                writer.poses(r.t, r.poses())
             if i % every_ctl == 0:
                 obs = r.observe() if policy else {}
                 r.control(policy(r.t, obs) if policy else scenario.command(r.t))
+                for text, level in r.events():
+                    if writer:
+                        writer.event(r.t, text, level)
                 if not fell and r.fallen():
                     fell = True
                     if writer:
                         writer.event(r.t, "fell over", "fault")
-                    if stop_on_fall:
-                        break
-            r.d.xfrc_applied[r.body, :3] = 0
-            for p in scenario.pushes:
-                if p.t <= r.t < p.t + p.seconds:
-                    r.d.xfrc_applied[r.body, :3] += p.force
+                    over = stop_on_fall
+            # after the control: the command in the log is the one in force from this moment, so a replay is not a step late
+            if i % every_log == 0:
+                record()
+            if writer and i % every_pose == 0:
+                writer.poses(r.t, r.poses())
+            if over:
+                break
+            r.push()
             if writer and scenario.pushes and i % every_ctl == 0:
                 for p in scenario.pushes:
                     if p.t <= r.t < p.t + 1 / r.control_hz:
@@ -137,4 +139,4 @@ def measure(r: Robot, log: dict[str, np.ndarray]) -> dict[str, float]:
         if abs(out["forward_m"]) > 0.05:
             weight = float(sum(r.m.body_mass)) * 9.81
             out["cost_of_transport"] = joules / (weight * abs(out["forward_m"]))
-    return out
+    return out | r.extra_metrics()

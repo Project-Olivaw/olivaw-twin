@@ -90,3 +90,23 @@ def test_same_seed_same_run_and_noise_only_in_the_sensors():
     c = simulate("potro", LIBRARY["flat"].with_(seconds=1.5), seed=5)
     assert np.array_equal(a.log["truth.x"], b.log["truth.x"]) and np.array_equal(a.log["imu.gx"], b.log["imu.gx"])
     assert np.array_equal(a.log["truth.x"], c.log["truth.x"]) and not np.array_equal(a.log["imu.gx"], c.log["imu.gx"])
+
+
+def test_a_slippery_floor_is_slippery():
+    r = Model(Params.load("potro"), LIBRARY["slippery"], 0)
+    feet = [r.m.geom(f"{leg}_pad").friction[0] for leg in ("fl", "fr", "rl", "rr")]
+    assert feet == pytest.approx([0.25] * 4)        # MuJoCo takes the larger of the two that touch
+
+
+def test_the_real_parts_follow_the_chains():
+    """mesh.json is drawn with front and rear in step. Turned by `mesh_turn`, every bar ends where its joint is."""
+    r = Model(Params.load("potro", {"rear_phase_deg": -36.0}), LIBRARY["stand"], 0)
+    turn, spans = r.mesh_turn(), {"k": "AE", "j": "AC", "c": "BE", "lower": "EF"}
+    assert "fl_k" not in turn and math.degrees(turn["axle_rear"]) == pytest.approx(36, abs=0.01)
+    for leg in ("rl", "rr"):
+        for body, (a, b) in spans.items():
+            was, now = r.joints(leg, 0.0, 0.0), r.joints(leg, 0.0)
+            x, z = np.subtract(was[b], was[a])
+            t = turn[f"{leg}_{body}"]
+            assert (x * math.cos(t) + z * math.sin(t), z * math.cos(t) - x * math.sin(t)) == pytest.approx(
+                tuple(np.subtract(now[b], now[a])), abs=1e-5)

@@ -1,0 +1,239 @@
+# Olivaw Drone: every dimension and constant. Units are in the key names.
+# This file is the single source of truth: the CAD (hardware/cad/build.py), the simulator (sim/),
+# the generated firmware constants (firmware/drone-params) and the diagrams all read it.
+#
+# NOTHING HERE WAS MEASURED ON THE REAL KIT. The kit was ordered on 2026-12-07 and is in transit.
+# A value tagged [measure] is an estimate; the comment says where it came from and how to measure
+# it. Values tagged [espressif] come from Espressif's published ESP32-S2-Drone V1.2 design files
+# (schematic, PCB drawing, BOM, Kconfig), which the kit clones: they still have to be checked on
+# the clone (docs/05-bring-up-props-off.md). Values tagged [design] are choices made here.
+
+[robot]
+name = "Olivaw Drone"
+slug = "olivaw-drone"
+frame = "x forward, y left, z up. Body origin: centre of the PCB, top face. Assembly origin: on the table under the centre of the tether rig"
+# Rotations: roll about +x (left side up is positive), pitch about +y (nose down is positive),
+# yaw about +z (counter-clockwise seen from above is positive). Right-hand rule on every axis.
+
+[kit]
+listing = "ESP32-S3 open-source flight control quadcopter, ESP-Drone model with Wi-Fi remote control, DIY kit, without battery (AliExpress, ordered 2026-12-07)"
+reference_design = "Espressif ESP32-S2-Drone V1.2 (https://github.com/espressif/esp-drone)"
+mcu = "ESP32-S3"                    # [measure] read the module marking: WROOM-1 or MINI-1, flash and PSRAM size
+imu = "MPU-6050"                    # [measure] read WHO_AM_I in bring-up: 0x68 is an MPU-6050; clones fit other parts
+usb = "unknown"                     # [measure] native USB (GPIO19/20) or a USB-UART bridge; decides how it flashes
+
+# ---------------------------------------------------------------------------------- airframe
+[frame]
+pcb_span_mm = 100.0                 # [espressif] PCB drawing: 100.0 x 100.0 mm over the arm tips
+core_size_mm = 45.0                 # [espressif] PCB drawing: the central board is 45.0 mm wide
+pcb_thickness_mm = 1.6              # [measure] standard FR4; put calipers on an arm
+motor_square_mm = 84.5              # [measure] motor-to-motor along x and along y. Scaled off Espressif's PCB
+                                    #   drawing (349 px at 4.13 px/mm). Measure centre to centre with calipers
+arm_width_mm = 6.0                  # [measure] scaled off the PCB drawing
+foot_height_mm = 22.0               # [measure] PCB feet: table to the underside of the PCB. Scaled off Espressif's photos
+foot_size_mm = [1.6, 12.0]          # [measure] thickness and width of one foot piece
+
+# Motor order and spin, seen from above. [espressif] docs/_static/espdrone_s2_v1_2_diretion2.png and
+# motors_direction.png: M1 front right, M2 back right, M3 back left, M4 front left; M1 and M3 turn
+# counter-clockwise ("B" propellers on the Espressif photo), M2 and M4 clockwise ("A" propellers).
+# spin: +1 = counter-clockwise seen from above, -1 = clockwise.
+[[motor]]
+name = "M1"
+position = "front right"
+sign_xy = [1, -1]
+spin = 1
+[[motor]]
+name = "M2"
+position = "back right"
+sign_xy = [-1, -1]
+spin = -1
+[[motor]]
+name = "M3"
+position = "back left"
+sign_xy = [-1, 1]
+spin = 1
+[[motor]]
+name = "M4"
+position = "front left"
+sign_xy = [1, 1]
+spin = -1
+
+[motors]
+type = "720 brushed coreless"       # [measure] Espressif's BOM lists 716 (7 x 16 mm, 3.7 V, 50000 rpm) with 720 as an
+                                    #   option, and their Kconfig now defaults to 720. Measure the can: 16 or 20 mm long
+can_diameter_mm = 7.0               # the "7" in 716 / 720; [measure] with calipers, the guard clips onto it
+can_length_mm = 20.0                # [measure] 16.0 if the kit has 716 motors
+can_top_above_pcb_mm = 4.0          # [measure] how far the can stands above the top face of the PCB
+shaft_diameter_mm = 0.8             # [measure] Espressif's BOM gives propellers with a 0.75 mm bore
+mass_g = 5.0                        # [measure] one motor on a 0.01 g scale. Typical figure for a 7 x 20 mm coreless motor
+mount_mass_g = 1.0                  # [measure] PCB foot pieces and rubber ring per motor
+time_constant_s = 0.040             # [measure] thrust response to a duty step. Guess from similar coreless motors;
+                                    #   identify it on the tether rig (docs/06-tuning.md)
+max_thrust_n = 0.25                 # [measure] one motor, full duty, 3.7 V. Guess. Thrust stand: docs/06-tuning.md
+thrust_linear_fraction = 0.4        # [measure] thrust / max = a*d + (1 - a)*d^2 with d = duty; a from the thrust stand fit
+torque_to_thrust_m = 0.006          # [measure] yaw reaction torque per newton of thrust. Guess for a 55 mm propeller;
+                                    #   identify from a yaw-rate step on a string (docs/06-tuning.md)
+pwm_hz = 15000                      # [espressif] motors.c: LEDC at 15 kHz
+pwm_bits = 10                       # [design] Espressif use 8 bits; 10 bits fit at 15 kHz from the 80 MHz clock
+
+[props]
+diameter_mm = 55.0                  # [measure] Espressif's BOM: 46 mm with 716 motors, 55 mm optional
+hub_above_pcb_mm = 9.0              # [measure] height of the propeller disc above the top face of the PCB
+thickness_mm = 3.0                  # [measure] swept height of the blades, for the guard clearance
+mass_g = 0.5                        # [measure]
+
+[battery]
+# NOT OWNED: see hardware/bom.md, "To buy". The kit shipped without one.
+chemistry = "1S LiPo"
+connector = "JST PH 2.0, 2 pin"     # [espressif] BOM: J7 is a 2-pin PH header and the battery is "300 mAh, PH2.0".
+                                    #   [measure] on the clone: pitch 2.0 mm, and which pin is + (the board silk)
+capacity_mah = 350                  # [design] Espressif ship 300 mAh and list 350 mAh as the option
+nominal_v = 3.7
+full_v = 4.2
+low_v = 3.5                         # [design] warn, refuse to arm
+critical_v = 3.2                    # [design] under load: failsafe ramp-down
+size_mm = [25.0, 20.0, 8.0]         # [measure] typical 1S 350 mAh; it must fit between the pin headers
+mass_g = 9.5                        # [measure]
+top_above_pcb_mm = 12.0             # [measure] the battery rides on top of the module, on foam tape
+divider_ratio = 2.0                 # [espressif] schematic: 82k / 82k, ADC reads VBAT / 2
+
+[mass]
+pcb_g = 14.0                        # [measure] bare board with module, feet off. Estimate: FR4 area plus parts
+guard_g = 8.0                       # from hardware/cad/CAD_REPORT.md (PETG); build.py fails if it drifts by 20 percent
+cg_above_pcb_mm = 0.0               # [measure] balance the drone on a ruler edge; the rig puts this on the pivot axis
+
+[aero]
+linear_drag_n_per_m_s = 0.02        # [measure] rotor drag, per axis. Guess; it is what lets the accelerometer see tilt in flight
+angular_drag_nm_per_rad_s = 2.0e-5  # [measure] guess
+
+# ---------------------------------------------------------------------------------- electronics
+# [espressif] Kconfig.projbuild: the ESP32-S3 build uses the ESP32_S2_DRONE_V1_2 pin profile.
+# [measure] EVERY PIN: a clone can move them. docs/05-bring-up-props-off.md checks each one.
+[pins]
+motor_m1_gpio = 5
+motor_m2_gpio = 6
+motor_m3_gpio = 3
+motor_m4_gpio = 4
+i2c_sda_gpio = 11
+i2c_scl_gpio = 10
+imu_int_gpio = 12                   # not used: the loop polls
+led_red_gpio = 8
+led_green_gpio = 9
+led_blue_gpio = 7
+leds_active_high = true             # [measure] not read from the schematic; if the LEDs look inverted, flip this
+vbat_adc_gpio = 2
+
+[imu]
+i2c_addr = 0x68                     # [espressif] schematic: AD0 to ground
+i2c_hz = 400000
+who_am_i_accepted = [0x68, 0x70, 0x71, 0x73]    # MPU-6050, MPU-6500, MPU-9250, MPU-9255
+accel_range_g = 8
+gyro_range_dps = 2000
+dlpf_hz = 98                        # [design] DLPF_CFG 2: gyro 98 Hz, 2.8 ms delay (MPU-6000/6050 register map, register 26)
+dlpf_delay_ms = 2.8
+# Chip axes to body axes. [measure]: with the drone level, +z must read +1 g; nose down must read +x.
+# Each row is a body axis written in chip axes.
+mount_rotation = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+gyro_noise_dps_rms = 0.1            # [measure] at 98 Hz bandwidth, motors off. Datasheet order of magnitude
+accel_noise_g_rms = 0.01            # [measure] motors off; expect ten times this with motors running
+gyro_bias_dps = 2.0                 # [measure] worst case used by the simulator before calibration
+
+# ---------------------------------------------------------------------------------- control (designed in sim/)
+[control]
+loop_hz = 500                       # [design] one 14-byte I2C read is about 0.4 ms at 400 kHz
+telemetry_hz = 50
+loop_delay_ms = 5.0                 # [design] DLPF 2.8 ms + one loop period 2 ms; rounded up. Used for the margins
+rate_crossover_rad_s = 40.0         # [design] roll and pitch rate loops
+yaw_crossover_rad_s = 10.0          # [design] yaw has a fifth of the authority
+angle_bandwidth_ratio = 5.0         # [design] angle loop crossover = rate crossover / this
+integral_ratio = 8.0                # [design] PI corner = crossover / this
+derivative_filter_hz = 40.0         # [design] first-order filter on the D term
+max_angle_deg = 25.0                # [design] largest roll or pitch setpoint
+max_rate_dps = 400.0                # [design] rate setpoint limit out of the angle loop
+max_yaw_rate_dps = 180.0
+max_angular_accel_rad_s2 = 250.0    # [design] output limit of a rate loop
+max_yaw_accel_rad_s2 = 15.0         # [design] yaw has little authority: about 19 rad/s^2 at hover before a motor hits its limit
+mahony_kp = 0.4                     # [design] accelerometer correction: time constant 1 / kp seconds
+mahony_ki = 0.05                    # [design] gyro bias learning
+accel_trust_band_g = 0.25           # [design] ignore the accelerometer when | |a| - 1 g | is larger than this
+phase_margin_min_deg = 45.0         # [design] sim/tests fail under this, also with the motor constant off by 50 percent
+gain_margin_min_db = 6.0
+
+[safety]
+link_timeout_ms = 200               # [design] no valid setpoint for this long: failsafe
+failsafe_ramp_ms = 800              # [design] level the drone and ramp the thrust to zero over this, then disarm
+tilt_limit_deg = 65.0               # [design] armed and tilted past this: motors off at once
+arm_level_deg = 10.0                # [design] arming needs roll and pitch inside this
+arm_still_dps = 10.0                # [design] and the gyro quieter than this
+arm_throttle_permille = 50          # [design] and the throttle under this
+imu_fault_ticks = 5                 # [design] this many missed IMU reads in a row: motors off (10 ms at 500 Hz)
+gyro_calibration_ms = 1500          # [design] still time at boot for the gyro bias
+motor_stop_permille = 30            # [design] armed with the throttle under this: motors off, integrators held at zero
+motor_test_max_ms = 3000            # [design] a motor test stops itself after this
+motor_test_max_permille = 1000
+rig_throttle_cap_permille = 300     # [design] roadmap rule: tethered tests capped at 30 percent
+
+[link]
+ap_ssid_prefix = "olivaw-drone-"
+ap_password = "tethered1"           # [design] change it in your fork; WPA2 needs 8 characters
+ap_ip = [192, 168, 4, 1]
+udp_port = 2391                     # [design] not 2390: that is the stock firmware's CRTP port
+ap_channel = 6
+
+# ---------------------------------------------------------------------------------- printed parts
+[print]
+bed_mm = 200.0
+sliding_fit_mm = 0.2                # per side
+m3_clearance_mm = 3.4
+insert_hole_mm = 4.0                # M3 heat-set insert, 4.6 mm outside, melts into a 4.0 mm hole
+insert_depth_mm = 6.0
+insert_boss_mm = 9.2                # twice the insert diameter
+
+[bearing]
+# 623ZZ from the owned 68-piece kit (potro/hardware/bom.md).
+name = "623ZZ"
+bore_mm = 3.0
+od_mm = 10.0
+width_mm = 4.0
+press_fit_undersize_mm = 0.05       # seat = OD - this, as on the walker; the fit test piece checks it
+
+[guard]
+# A cage around each propeller: bottom hoop under the arm, top hoop above the propeller, thin posts between.
+# It slides on from below, over the motor cans, so the top hoop is open where the PCB arm passes.
+material = "PETG"
+wall_mm = 0.9                       # [design] two perimeters. Thinner than the 2.4 mm rule on purpose: every gram flies
+prop_clearance_mm = 2.5             # radial gap from the propeller tip to the hoop
+bottom_hoop_height_mm = 2.0
+top_hoop_height_mm = 3.0
+below_pcb_mm = 8.0                  # the bottom hoop starts this far under the top face of the PCB
+above_prop_mm = 3.0                 # the top hoop ends this far above the propeller disc
+post_every_deg = 30.0
+post_width_mm = 1.6
+arm_gap_deg = 30.0                  # no posts and no top hoop where the PCB arm passes through the cage
+clip_height_mm = 5.0
+clip_wall_mm = 1.2
+clip_grip_mm = 0.1                  # the clip bore is the can diameter minus this
+clip_opening_deg = 100.0            # the clip is open towards the arm so it snaps on from the side
+spoke_width_mm = 2.0
+bridge_width_mm = 2.0
+
+[rig]
+# One-axis tether: the drone rolls about its x axis on two 623ZZ bearings.
+axis_height_mm = 85.0               # pivot above the table
+stop_angle_deg = 35.0               # mechanical stops
+upright_x_mm = 86.0                 # centre plane of each upright; clears the guard (76 mm) and the cradle
+upright_thickness_mm = 8.0
+upright_width_mm = 44.0
+base_size_mm = [190.0, 70.0, 4.0]
+spine_width_mm = 10.0               # the cradle spine runs between the front and back propeller pairs
+spine_height_mm = 6.0
+deck_size_mm = [40.0, 30.0]         # under the board, along x and y
+pad_thickness_mm = 1.5              # TPU pad between deck and board
+strap_slot_mm = [3.0, 12.0]         # hook-and-loop strap, 10 mm wide
+end_plate_thickness_mm = 6.0
+stop_peg_radius_mm = 14.0           # stop peg distance from the pivot
+stop_peg_diameter_mm = 5.0
+ballast_drop_mm = 12.0              # the ballast screw hangs this far under the deck to make the rig hang level
+pivot_friction_nm = 2.0e-5          # [measure] bearing drag: release from 20 degrees, count the swings
+cradle_ixx_kg_m2 = 5.7e-6           # from hardware/cad/CAD_REPORT.md (cradle + pad about the pivot); build.py checks it
+pendulum_nm_per_rad = 2.0e-4        # [measure] m*g*l of the hanging assembly: the ballast is trimmed until it hangs level

@@ -1,0 +1,111 @@
+# ESTEL (E.S.T.E.L.): numbers only the simulation needs. The rest comes from hardware.toml, a copy of
+# estel/hardware/params.toml that `twin sync` refreshes (the IMU's noise and place, the wheel, the limits).
+#
+# The robot is not built, and the motors and drivers are not bought: NOTHING here was measured.
+#
+# status: measured, fitted, datasheet, quoted, estimated. Meanings: robots/potro/sim.toml.
+# range: what `twin fit` may try. No range means it is not up for fitting.
+
+[body_mass_g]
+value = 1055.9
+unit = "g"
+status = "estimated"
+source = "estel/hardware/cad/mass.toml: the bare frame, everything that tilts. Weigh the finished robot without its wheels."
+
+[com_x_mm]
+value = 0.15
+unit = "mm"
+status = "estimated"
+source = "estel/hardware/cad/mass.toml, ahead of the axle. Hang the body by its axle and read its lean to measure it."
+range = [-6.0, 6.0]
+
+[com_z_mm]
+value = 26.75
+unit = "mm"
+status = "estimated"
+source = "estel/hardware/cad/mass.toml, above the axle. Lay the body between the axle and a scale to measure it."
+range = [15.0, 45.0]
+
+[pitch_inertia_kgm2]
+value = 0.0016262
+unit = "kg m2"
+status = "estimated"
+source = "estel/hardware/cad/mass.toml, about the centre of mass. Hang the body and time its swing to measure it."
+range = [0.0010, 0.0026]
+
+[roll_inertia_kgm2]
+value = 0.0026
+unit = "kg m2"
+status = "estimated"
+source = "a box of the frame's size (76 x 140 x 130 mm) and mass, times 0.8, the ratio the CAD's pitch inertia has to that box"
+
+[yaw_inertia_kgm2]
+value = 0.0018
+unit = "kg m2"
+status = "estimated"
+source = "the same box, times 0.8"
+
+[wheels_mass_g]
+value = 111.1
+unit = "g"
+status = "estimated"
+source = "estel/hardware/cad/mass.toml: both wheels with tyres and screws"
+
+[wheels_inertia_kgm2]
+value = 0.0001652
+unit = "kg m2"
+status = "estimated"
+source = "estel/hardware/cad/mass.toml: both wheels and both rotors about the axle"
+
+[floor_friction]
+value = 0.7
+unit = "1"
+status = "estimated"
+source = "TPU on wood or tile; tables give 0.4 to 1.0. Tilt the floor board until a locked wheel slides to measure it."
+range = [0.2, 1.3]
+
+[axle_friction_nm]
+value = 0.002
+unit = "Nm"
+status = "estimated"
+source = "the motor's own bearings and a TPU tyre rolling; a guess. Pull the robot with the drivers off to measure it."
+range = [0.0, 0.03]
+
+[stepper_torque_nm]
+value = 0.377
+unit = "Nm"
+status = "estimated"
+source = "standing still: hardware.toml holding torque 0.40 Nm (the roadmap's minimum, no motor bought) times 0.943 for 1.0 A RMS of a 1.5 A motor, estel/docs/derivations/05-steps.md eq. 6. A lever on the shaft and a kitchen scale measure it."
+range = [0.10, 0.60]
+
+[stepper_speed_share]
+value = 0.5
+unit = "1"
+status = "estimated"
+source = "share of that torque left at the speed limit (1.2 m/s, 255 rpm), a straight line in between: hardware.toml driver.pullout_derating, 'an assumption', which the derivation applies at every speed"
+range = [0.2, 1.0]
+
+[stepper_damping_nms]
+value = 0.008
+unit = "Nm s/rad"
+status = "estimated"
+source = "about a tenth of critical for the bare wheel on the motor's magnetic spring; a guess, and it matters: film the wheel after one full step, count how many swings it takes to stop"
+range = [0.0, 0.04]
+
+[phase_ohm]
+value = 2.0
+unit = "ohm"
+status = "estimated"
+source = "one coil of a 40 mm NEMA 17 of about 1.5 A; a guess, used only for the battery current. Read it with the multimeter."
+
+[battery_v]
+value = 11.4
+unit = "V"
+status = "estimated"
+source = "hardware.toml battery.nominal_mv, no load"
+
+[battery_ohm]
+value = 0.05
+unit = "ohm"
+status = "estimated"
+source = "three cells and the wiring, as in robots/potro/sim.toml"

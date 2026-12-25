@@ -67,30 +67,34 @@ class PositionServo:
     """A servo that holds an angle: a proportional loop inside, driving a motor like the one above.
 
     `deadband` is the error it ignores. `latency` is the time from the command to the first
-    movement. Works on arrays, one entry per servo.
+    movement. `limit` is the largest duty it may use, and `duty` the one it used last. Works on
+    arrays, one entry per servo; `kp`, `stall_nm`, `no_load_rad_s` and `deadband` may be arrays too.
     """
 
-    kp: float                       # Nm per rad
-    stall_nm: float
-    no_load_rad_s: float
-    deadband: float = 0.0
+    kp: float | np.ndarray                  # Nm per rad
+    stall_nm: float | np.ndarray
+    no_load_rad_s: float | np.ndarray
+    deadband: float | np.ndarray = 0.0
     latency: float = 0.0
-    _queue: deque[tuple[float, np.ndarray]] = field(default_factory=deque)
+    limit: float = 1.0
+    duty: np.ndarray = field(default_factory=lambda: np.zeros(1))
+    _queue: deque[tuple[float, np.ndarray | None]] = field(default_factory=deque)
     _goal: np.ndarray | None = None
 
-    def command(self, t: float, goal: np.ndarray) -> None:
-        """A new goal, which the servo starts to follow after its latency."""
-        self._queue.append((t + self.latency, np.asarray(goal, dtype=float).copy()))
+    def command(self, t: float, goal: np.ndarray | None) -> None:
+        """A new goal, which the servo starts to follow after its latency. None: let go."""
+        self._queue.append((t + self.latency, None if goal is None else np.asarray(goal, dtype=float).copy()))
 
     def torque(self, t: float, q: np.ndarray, w: np.ndarray) -> np.ndarray:
         while self._queue and self._queue[0][0] <= t + 1e-9:
             self._goal = self._queue.popleft()[1]
         if self._goal is None:
-            return np.zeros_like(q)
+            self.duty = np.zeros_like(q)
+            return self.duty.copy()
         err = self._goal - q
         err = np.sign(err) * np.maximum(np.abs(err) - self.deadband, 0.0)
-        duty = np.clip(self.kp * err / self.stall_nm, -1.0, 1.0)
-        return np.clip(self.stall_nm * (duty - w / self.no_load_rad_s), -self.stall_nm, self.stall_nm)
+        self.duty = np.clip(self.kp * err / self.stall_nm, -self.limit, self.limit)
+        return np.clip(self.stall_nm * (self.duty - w / self.no_load_rad_s), -self.stall_nm, self.stall_nm)
 
 
 def rpm(v: float) -> float:

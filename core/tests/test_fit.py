@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from olivaw_twin.fit import calibrate, compare
+from olivaw_twin.fit.calibrate import gap
 from olivaw_twin.log import edit, read
 from olivaw_twin.sim import LIBRARY, Params, simulate
 
@@ -25,6 +26,12 @@ def test_a_run_against_itself_has_no_gap(tmp_path):
     assert c.lag == pytest.approx(0.3, abs=0.011) and c.correlation > 0.95
     assert c.score() < 0.05 and not c.warnings
     assert max(r.off for r in c.rows if r.signal == "truth.x") < 0.01
+
+
+def test_the_true_numbers_leave_no_gap(tmp_path):
+    """A replay that starts its commands late, or in another place, would push every calibration off."""
+    a = stand_in(tmp_path, "a", LIBRARY["start-stop"].with_(seconds=4.0), 1)
+    assert gap("potro", str(a), HIDDEN, ["crank.speed", "truth.x", "battery.a"]) == pytest.approx([0, 0, 0], abs=1e-3)
 
 
 def test_calibration_finds_the_hidden_numbers(tmp_path):

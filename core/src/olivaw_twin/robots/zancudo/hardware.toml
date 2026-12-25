@@ -1,0 +1,275 @@
+# Zancudo: the single source of truth for geometry, masses, actuators, power, timing and gait.
+#
+# Read by:
+#   * hardware/cad/build.py   -> the CAD (every dimension), which writes hardware/cad/links.toml
+#                                (mass, centre of mass and inertia of each link, for the simulator);
+#   * sim/                    -> the MuJoCo model, the servo and bus models, the tests;
+#   * firmware/               -> firmware/zancudo-params/src/lib.rs via `uv run zancudo codegen`
+#                                (never edited by hand);
+#   * hardware/schematics/    -> the wiring diagram.
+#
+# Units are in the key names (_mm, _g, _deg, _ms, _us, _a, _v, _nm, _hz).
+# NOTHING HERE HAS BEEN MEASURED ON THE REAL ROBOT. A value marked [measure] comes from a datasheet
+# drawing, a seller listing or an estimate, as its comment says; measure it when the part is on the
+# table, change it here and rebuild everything (./scripts/verify.sh).
+#
+# Frames:
+#   * robot frame (CAD, simulator): x forward, y left, z up, origin on the floor under the centre
+#     of the body when the robot stands at gait.stand_height_mm.
+#   * body frame: same axes, origin at the centre of the body at the height of the four hip
+#     abduction axes.
+#   * leg frame: same axes, origin where the hip abduction axis meets the plane of the hip pitch
+#     axis (the "hip point").
+#   * joint angles: right-hand rotations, abduction about +x, hip pitch and knee about +y, the
+#     same for all four legs. All zero = leg straight down.
+
+[robot]
+name = "Zancudo"
+slug = "zancudo"
+frame = "x forward, y left, z up, origin on the floor under the centre of the body"
+version = 0
+
+# ------------------------------------------------------------------------------------------------
+[servo]
+# Feetech STS3215, 12 V, 30 kg cm, gear ratio 1:345 (Waveshare sells it as ST3215).
+# Drawing: Waveshare ST3215 2D drawing (files.waveshare.com/upload/0/08/ST3215-2D.zip) and the
+# Feetech STS3215 product specification. See docs/01-parts.md for every source.
+model = "STS3215"
+body_length_mm = 45.22          # drawing
+body_width_mm = 24.72           # drawing
+body_height_mm = 35.0           # drawing: overall case, the faces the mounting holes sit on [measure]
+core_height_mm = 29.0           # drawing: the main case between the two stepped covers
+axis_from_end_mm = 10.11        # drawing: output axis to the nearest end face
+horn_span_mm = 37.25            # drawing: outer face of the output horn to outer face of the rear horn
+horn_dia_mm = 19.2              # drawing
+horn_thickness_mm = 2.6         # scaled from the drawing, not dimensioned [measure]
+horn_bolt_circle_mm = 14.0      # drawing: 4 holes
+horn_thread = "M3"              # holes are drawn 2.5 mm (the M3 tap drill); SO-101 uses M3x6 here [measure]
+spline_dia_mm = 5.9             # Feetech drawing: 25T output spline
+rear_shaft_dia_mm = 6.0         # Feetech drawing
+rear_shaft_proud_mm = 4.1       # Feetech drawing: above the core face
+# Case holes for 2 mm self-tapping screws ("8-PA2.0"); SO-101 uses M2x6 [measure the depth].
+top_holes_along_mm = 20.7       # drawing: output face, 4 holes
+top_holes_across_mm = 20.5
+top_holes_from_horn_end_mm = 18.41
+rear_holes_along_mm = 24.45     # drawing: rear face, 4 holes
+rear_holes_across_mm = 20.5
+rear_holes_from_horn_end_mm = 18.41
+connector_from_axis_mm = 12.5   # Feetech drawing: two 5264 3-pin connectors on the rear face
+mass_g = 55.0                   # Feetech sheet for the 7.4 V version, same case [measure]
+# Electrical, at 12 V (Waveshare ST3215 specification table).
+stall_torque_nm = 2.94          # 30 kg cm
+rated_torque_nm = 0.98          # "rated load" 10 kg cm: what the robot is sized on
+stall_current_a = 2.7
+rated_current_a = 0.9
+no_load_current_a = 0.2
+idle_current_a = 0.006          # Feetech sheet, 7.4 V version [measure]
+no_load_speed_rad_s = 4.72      # 0.222 s per 60 deg = 45 rpm
+ticks_per_rev = 4096
+voltage_min_v = 6.0
+voltage_max_v = 12.6
+temperature_max_c = 70          # factory protection default (memory table)
+current_unit_ma = 6.5           # register 69, Waveshare memory table explanation [measure]
+# Position loop of the servo's own firmware as the simulator models it. Rhoban's BAM identified a
+# 12 V STS3215 (github.com/Rhoban/bam, params/feetech_sts3215_12V); these are its m6 values.
+sim_kp_nm_per_rad = 17.0        # stiffness at the output: BAM kp 32 * error gain, rounded [measure]
+sim_armature_kgm2 = 0.0234      # BAM m6: reflected rotor inertia
+sim_friction_nm = 0.149         # BAM m6: friction_base
+sim_damping_nm_s = 0.0378       # BAM m6: friction_viscous
+sim_backlash_deg = 0.5          # datasheet: "<= 0.5 deg"
+
+# ------------------------------------------------------------------------------------------------
+[leg]
+# Kinematics. build.py derives the same numbers from the CAD stack-up and fails if they differ.
+hip_x_mm = 112.785              # hip point, forward of the body centre (front legs +, rear legs -)
+hip_y_mm = 40.0                 # hip point, left of the centre line (left legs +, right legs -)
+hip_dz_mm = 25.0                # hip pitch axis above the abduction axis: the horn screws stay reachable
+foot_offset_y_mm = 27.5         # leg plane (foot centre), outboard of the abduction axis
+thigh_mm = 80.0                 # hip pitch axis to knee axis
+shin_mm = 80.0                  # knee axis to the centre of the foot ball
+foot_radius_mm = 12.0           # TPU ball
+# Joint limits, degrees, in the leg's own "outward" sense: see [joints] for each leg's signs.
+abduction_range_deg = [-20.0, 20.0]     # + = foot outwards; the hip servos of a pair meet at 25
+hip_out_range_deg = [0.0, 95.0]       # + = thigh swings away from the body (forward on front legs);
+                                      # past vertical the knee servo meets the body floor
+knee_range_deg = [0.0, 120.0]         # + = shin folds back towards the body; past 120 the foot can reach the body
+# Bus IDs, set before assembly (docs/02-set-servo-ids.md): abduction, hip pitch, knee for FL, FR, RL, RR.
+ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+[joints]
+# Leg order everywhere: FL, FR, RL, RR. Joint order: abduction, hip pitch, knee.
+# fore = +1 for front legs, -1 for rear; side = +1 left, -1 right.
+# A front leg's thigh leans forward and its knee folds back; a rear leg is its mirror image.
+fore = [1, 1, -1, -1]
+side = [1, -1, 1, -1]
+# Servo direction: +1 when a growing tick count is a positive joint angle. This assumes ticks grow
+# counter-clockwise seen from the horn [measure on the one-leg bench test, docs/03].
+abduction_sign = [1, 1, -1, -1]
+hip_sign = [1, -1, 1, -1]
+knee_sign = [1, -1, 1, -1]
+zero_ticks = 2048               # horn fitted with the servo centred and the leg straight down
+slew_deg_s = 240.0              # firmware limit on commanded joint speed (servo no-load: 270)
+
+# ------------------------------------------------------------------------------------------------
+[body]
+bay_length_mm = 112.0           # inside, between the two bulkheads: battery and wiring
+wall_mm = 3.0                   # floor, bulkheads, deck
+side_wall_mm = 2.5
+clearance_mm = 0.3              # around a servo in its bay
+half_width_mm = 53.0
+cable_slot_mm = 7.0             # central slot in each bulkhead for the leg cables
+door_opening_mm = [108.0, 37.0] # belly hatch: the battery goes in from below
+door_margin_mm = 5.0
+door_mm = 3.0
+post_dia_mm = 9.5               # insert posts: at least twice the insert diameter
+post_xy_mm = [50.5, 45.0]       # deck screw posts, from the centre
+door_post_y_mm = 24.5
+
+[bracket]
+plate_mm = 5.0                  # on the abduction horn
+wall_mm = 4.0                   # the wall the hip pitch servo screws to
+gap_mm = 0.3                    # between the plate and the hip pitch servo
+
+[link]
+thigh_plate_mm = 4.0
+thigh_width_mm = 30.0
+thigh_flange_mm = 2.4
+thigh_flange_depth_mm = 10.0
+knee_window_dia_mm = 20.2       # horn 19.2 plus 0.5 all round
+shin_plate_mm = 4.0
+shin_gap_mm = 0.5               # between thigh and shin plates
+shin_width_knee_mm = 26.0       # the knee disc
+shin_width_foot_mm = 10.0
+foot_tongue_mm = [10.0, 6.4, 14.0]   # width, thickness, length
+horn_engage_mm = 2.4            # M3 thread in the horn, a little less than its thickness
+
+[fasteners]
+m3_clear_mm = 3.4
+m3_head_dia_mm = 5.7
+m3_head_mm = 1.65
+m3_cbore_dia_mm = 6.2
+m2_clear_mm = 2.2
+m2_head_dia_mm = 3.8
+m2_head_mm = 1.6
+m2_cbore_dia_mm = 4.1
+m2_pilot_mm = 1.7               # self-tapping an M2 screw into PETG
+insert_dia_mm = 4.6             # M3 heat-set insert, as in the walker
+insert_hole_mm = 4.0
+insert_length_mm = 5.7
+
+[stand]
+# One-leg bench stand: holds one abduction servo exactly as the body does, with the leg in the air.
+axis_height_mm = 165.0
+base_mm = [140.0, 5.0]             # length, thickness
+width_mm = 66.0
+
+# ------------------------------------------------------------------------------------------------
+[boards]
+# Reference bodies only. Sizes from seller pages and community measurements [measure], clones vary.
+esp32_mm = [51.8, 28.2, 1.6]            # ESP32 DevKit V1, 30 pins
+esp32_mass_g = 10.0
+adapter_mm = [42.0, 33.0, 1.6]          # Waveshare Bus Servo Adapter (A)
+adapter_holes_mm = [37.0, 28.0]         # 2.5 mm holes
+adapter_mass_g = 12.0
+buck_mm = [22.0, 17.0, 4.0]             # MP1584EN module
+buck_mass_g = 2.0
+imu_mm = [25.0, 15.0, 1.6]              # GY-6500
+imu_mass_g = 1.5
+wiring_mass_g = 60.0                    # switch, fuse holder, XT60, wires, capacitor: estimate
+
+[battery]
+# OVONIC 3S 2200 mAh, XT60. In transit. Size and mass from listings of similar OVONIC packs [measure].
+size_mm = [105.0, 33.0, 21.0]
+mass_g = 170.0
+cells = 3
+capacity_mah = 2200
+cell_nominal_v = 3.8                    # LiHV per the hardware pool notes
+cell_full_v = 4.2                       # charge as a normal LiPo unless the pack says HV [measure]
+cell_empty_v = 3.3                      # resting; the firmware limits are in [safety]
+internal_resistance_ohm = 0.045         # whole pack, estimate [measure]
+
+[power]
+fuse_a = 15.0                           # blade fuse in the battery lead
+trunk_awg = 16                          # battery, switch, fuse, distribution board
+servo_lead_awg = 22                     # the cables that come with the servos [measure]
+chains = 4                              # one cable chain per leg, star-wired at the board
+buck_v = 5.0
+buck_current_a = 3.0                    # MP1584EN rating
+logic_current_a = 0.25                  # ESP32 without radio, IMU, adapter logic: estimate
+bulk_capacitor_uf = 1000
+
+# ------------------------------------------------------------------------------------------------
+[bus]
+baud = 1000000
+uart_tx_gpio = 17                       # ESP32 UART2 TX, to the adapter's UART header (docs/04-wiring-and-power.md)
+uart_rx_gpio = 16
+return_delay_us = 0                     # register 7 is written to 0 (factory: 500 us)
+servo_turnaround_us = 250               # time a servo takes to start answering: guess [measure]
+feedback_len = 15                       # registers 56 to 70
+control_hz = 50
+# Transport delay the simulator puts between a measurement and the motion it causes, and the
+# range a learning run should randomise over. Derived in docs/derivations/04-bus-timing.md.
+latency_ms = 10.0                       # [measure] with `zancudo-bus cycle` and the firmware's `bus` command
+latency_range_ms = [5.0, 30.0]
+
+[pins]
+i2c_sda_gpio = 21
+i2c_scl_gpio = 22
+led_gpio = 2
+battery_adc_gpio = 34                   # optional divider, not fitted in v0
+
+[imu]
+model = "MPU-6500"
+i2c_addr = 0x68
+who_am_i = 0x70
+accel_range_g = 8
+gyro_range_dps = 1000
+
+# ------------------------------------------------------------------------------------------------
+[gait]
+stand_height_mm = 100.0                 # hip point (abduction axis) above the foot centres
+height_range_mm = [62.0, 125.0]
+step_height_mm = 28.0
+period_ms = { walk = 1600, trot = 800 }
+duty = { walk = 0.80, trot = 0.55 }     # fraction of the cycle a foot is on the ground
+# Phase of each leg's touchdown in the cycle (FL, FR, RL, RR).
+phase = { walk = [0.5, 0.0, 0.25, 0.75], trot = [0.0, 0.5, 0.5, 0.0] }
+sway_mm = { walk = 22.0, trot = 0.0 }   # the body leans away from the leg in the air
+max_speed_mm_s = { walk = 60.0, trot = 180.0 }
+max_lateral_mm_s = 40.0
+max_yaw_deg_s = 40.0
+max_step_mm = 60.0                      # longest stride the feet are allowed
+sit_height_mm = 62.0                    # the height it lowers to before torque drops, and rises from
+accel_mm_s2 = 200.0                     # how fast a velocity command is followed
+height_rate_mm_s = 40.0
+stand_up_deg_s = 60.0                   # joint speed while it gathers its legs after arming
+reach_fraction = 0.98                   # never straighten a leg past this share of its reach
+
+[safety]
+# "Safe" for this robot: all twelve servos with torque off. After sitting it drops 55 mm onto its belly
+# (93 mm from standing height).
+command_timeout_ms = 500                # no command: stop walking, keep standing
+link_timeout_ms = 3000                  # still no command: sit down, then torque off
+torque_limit_permille = 600             # written to every servo's torque limit register
+load_limit_permille = 850               # |load| above this ...
+load_time_ms = 800                      # ... for this long drops torque
+temperature_limit_c = 65                # below the servo's own 70
+voltage_low_dv = 102                    # 3.4 V per cell under load: stop walking, sit
+voltage_cutoff_dv = 96                  # 3.2 V per cell: torque off
+voltage_high_dv = 130
+voltage_time_ms = 300
+missed_feedback_cycles = 5              # a servo silent this many cycles in a row is a fault
+tilt_limit_deg = 60.0                   # body further from level than this: torque off
+sit_ms = 1200
+# Written into each servo's EEPROM by `zancudo-bus configure`, a second layer inside the servo.
+servo_max_torque_permille = 800
+servo_protection_current_raw = 310      # about 2.0 A at 6.5 mA per unit
+servo_overload_torque_percent = 60
+servo_protection_time_10ms = 100
+
+[print]
+bed_mm = 200.0
+density_g_cm3 = { PETG = 1.27, PLA = 1.24, "PLA+" = 1.24, TPU = 1.21 }
+# printed mass / solid mass, estimate. "PLA+" is the orange leg filament printed with the same
+# walls and infill as the PETG structure; plain PLA is the battery door at lighter settings.
+infill_factor = { PETG = 0.55, PLA = 0.45, "PLA+" = 0.55, TPU = 0.60 }

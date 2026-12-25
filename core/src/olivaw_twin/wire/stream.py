@@ -10,7 +10,8 @@ from .frames import MAGIC, MAX_FRAME, cobs_decode, valid
 class StreamDecoder:
     """Feed it what the serial port gives; it yields `("frame", bytes)` and `("text", str)`."""
 
-    def __init__(self) -> None:
+    def __init__(self, magic: int = MAGIC) -> None:
+        self._magic = magic
         self._held = bytearray()
         self._line = ""
 
@@ -27,13 +28,13 @@ class StreamDecoder:
         if not piece:
             return
         frame = cobs_decode(piece) if len(piece) <= MAX_FRAME + 2 else None
-        if frame is not None and valid(frame):
+        if frame is not None and valid(frame, self._magic):
             yield "frame", frame
         else:   # half a line of text: the rest of it comes after the frame that cut it
             yield from self._text(piece)
 
     def _lines(self) -> Iterator[tuple[str, bytes | str]]:
-        looks_like_frame = len(self._held) >= 2 and self._held[1] == MAGIC and len(self._held) <= MAX_FRAME + 2
+        looks_like_frame = len(self._held) >= 2 and self._held[1] == self._magic and len(self._held) <= MAX_FRAME + 2
         if not looks_like_frame and b"\n" in self._held:
             cut = self._held.rindex(b"\n") + 1
             piece = bytes(self._held[:cut])

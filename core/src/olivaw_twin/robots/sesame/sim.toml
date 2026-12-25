@@ -1,0 +1,181 @@
+# Sesame: every number its model has. The robot exists, but nothing has been weighed or measured on it.
+#
+# The mechanism is by dorianborian/sesame-robot (Apache-2.0). Its drawings are not here: only
+# distances read from hardware/cad/Sesame-ESP32-v122.step at commit d106cbc8 (called "the STEP" below).
+# The owner's frame, for a 9 V battery, is his own print file: its servo screw holes are spaced as in the STEP.
+# Grams of printed parts: OrcaSlicer on the owner's own print files, PLA, 15 % infill, 2 walls, no supports.
+#
+# status: measured, fitted, datasheet, quoted (somebody else's, not checked), estimated
+# range: what `twin fit` may try. No range means it is not up for fitting.
+
+# ---- distances
+
+[half_wheelbase_mm]
+value = 24.2
+unit = "mm"
+status = "quoted"
+source = "the STEP: hip shafts at x 1.52 and 49.92"
+
+[half_track_mm]
+value = 25.4
+unit = "mm"
+status = "quoted"
+source = "the STEP: hip shafts at z 27.78 and -23.02"
+
+[femur_mm]
+value = 36.83
+unit = "mm"
+status = "quoted"
+source = "the STEP: hip shaft to knee shaft, along the femur"
+
+[knee_height_mm]
+value = 16.2
+unit = "mm"
+status = "quoted"
+source = "the STEP: knee shaft 15.23, underside of the body -1.0"
+
+[foot_mm]
+value = 47.0
+unit = "mm"
+status = "quoted"
+source = "the STEP: knee shaft to the sole, straight down"
+
+[foot_side_mm]
+value = 7.2
+unit = "mm"
+status = "quoted"
+source = "the STEP: middle of the sole beside the line from hip to knee, 7.0 rear and 7.3 to 7.5 front"
+
+# ---- grams
+
+[servo_g]
+value = 13.4
+unit = "g"
+status = "datasheet"
+source = "MG90S, as in lazaro/hardware/params.toml"
+
+[femur_g]
+value = 4.9
+unit = "g"
+status = "estimated"
+source = "3.9 g sliced, 1 g for two horns and screws"
+
+[foot_g]
+value = 4.4
+unit = "g"
+status = "estimated"
+source = "3.9 g sliced, 0.5 g of screws; its servo is apart"
+
+[frame_g]
+value = 32.1
+unit = "g"
+status = "estimated"
+source = "frame 21.6 and bottom cover 10.5, sliced"
+
+[cover_g]
+value = 10.0
+unit = "g"
+status = "estimated"
+source = "top cover with husky ears, sliced"
+
+[inside_g]
+value = 95.0
+unit = "g"
+status = "estimated"
+source = "guess: 9 V NiMH battery 45, XL4015E with display 22, board 4, OLED 5, switch 4, capacitor 2, wires and screws 13. Weigh the robot."
+
+[total_mass_g]
+value = 281.5
+unit = "g"
+status = "estimated"
+source = "the sum of the grams above. Weigh the finished robot; the difference goes to the body."
+
+# ---- servos, eight MG90S on 5 V
+
+[servo_us_per_deg]
+value = 9.822
+unit = "us/deg"
+status = "estimated"
+source = "what the firmware assumes: 732 to 2500 us are 180 deg. Many MG90S need about 11, and then every step is a tenth shorter. Measure it: `0 45`, `0 135`, and the angle between both."
+range = [8.5, 12.0]
+
+[servo_stall_nm]
+value = 0.16
+unit = "Nm"
+status = "datasheet"
+source = "MG90S: 1.8 kg.cm at 4.8 V, less a tenth (lazaro/hardware/params.toml [servo])"
+range = [0.08, 0.22]
+
+[servo_no_load_dps]
+value = 545.0
+unit = "deg/s"
+status = "datasheet"
+source = "MG90S: 0.1 s for 60 deg at 4.8 V is 600; lazaro takes 545. Film a leg in the air at 240 frames per second."
+range = [350.0, 750.0]
+
+[servo_full_error_deg]
+value = 6.0
+unit = "deg"
+status = "estimated"
+source = "lazaro/hardware/params.toml [servo]: the error at which the servo drives with all it has"
+range = [2.0, 15.0]
+
+[servo_deadband_deg]
+value = 0.8
+unit = "deg"
+status = "estimated"
+source = "lazaro/hardware/params.toml [servo]"
+range = [0.2, 3.0]
+
+[servo_friction_nm]
+value = 0.004
+unit = "Nm"
+status = "estimated"
+source = "lazaro/hardware/params.toml [servo]: gears at the output shaft"
+range = [0.001, 0.02]
+
+[servo_armature_kgm2]
+value = 2.0e-6
+unit = "kgm2"
+status = "estimated"
+source = "lazaro/hardware/params.toml [servo]"
+
+[servo_stall_a]
+value = 0.7
+unit = "A"
+status = "quoted"
+source = "sesame-robot/docs/power.md: about 0.7 A per servo"
+
+[latency_ms]
+value = 16.0
+unit = "ms"
+status = "estimated"
+source = "lazaro/hardware/params.toml [control]: the middle of 6 to 26 ms"
+range = [4.0, 40.0]
+
+# ---- floor and supply
+
+[foot_friction]
+value = 0.4
+unit = "1"
+status = "estimated"
+source = "bare PLA soles on a wooden or laminate table. Tilt the table board until the robot slides: the tangent of that angle."
+range = [0.15, 0.9]
+
+[supply_v]
+value = 5.1
+unit = "V"
+status = "quoted"
+source = "sesame-robot/docs/bringup.md: the rail is set to 5.10 V"
+
+[supply_ohm]
+value = 0.1
+unit = "ohm"
+status = "estimated"
+source = "cable and connectors of the bench supply. The 9 V battery is not modelled: docs/power.md expects it to fail on gaits."
+
+[board_a]
+value = 0.1
+unit = "A"
+status = "quoted"
+source = "sesame-robot/docs/power.md: about 0.1 A idle"

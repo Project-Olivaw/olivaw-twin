@@ -1,0 +1,107 @@
+<mujoco model="zancudo">
+  <option timestep="0.001" integrator="implicitfast" cone="elliptic" impratio="10"/>
+  <compiler angle="radian" autolimits="true"/>
+  <default>
+    <joint armature="0.0234" frictionloss="0.149" damping="0.0378"/>
+    <geom contype="1" conaffinity="0" friction="0.9 0.01 0.001" rgba="0.55 0.6 0.65 1"/>
+    <motor ctrllimited="true" ctrlrange="-2.94 2.94"/>
+  </default>
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.93 0.93 0.93" rgb2="0.85 0.85 0.85" width="256" height="256"/>
+    <material name="grid" texture="grid" texrepeat="10 10" reflectance="0.05"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 2" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>
+    <geom name="floor" type="plane" size="5 5 0.1" material="grid" contype="1" conaffinity="1"/>
+    <body name="trunk" pos="0 0 0.1120">
+      <freejoint name="root"/>
+      <inertial pos="-0.003934 -0.002186 0.002895" mass="0.58690" fullinertia="4.5137e-04 1.8882e-03 2.2138e-03 -5.3447e-05 3.3510e-05 1.6871e-05"/>
+      <geom name="trunk" type="box" size="0.0928 0.0530 0.0157"/>
+      <site name="imu" pos="0 0 0"/>
+      <camera name="follow" pos="0.25 -0.75 0.25" xyaxes="0.95 0.32 0 -0.08 0.25 0.96" mode="trackcom"/>
+      <body name="fl_hip" pos="0.11278 0.04000 0">
+        <joint name="fl_abd" axis="1 0 0" range="-0.34907 0.34907"/>
+        <inertial pos="-0.002824 0.001425 0.033854" mass="0.06905" fullinertia="2.7881e-05 2.6590e-05 1.2649e-05 -6.3276e-07 -3.9155e-06 -7.5494e-07"/>
+        <geom type="box" size="0.012 0.018 0.022" pos="0 0.0040 0.0250" rgba="0.2 0.2 0.22 1" contype="0"/>
+        <body name="fl_thigh" pos="0 0 0.02500">
+          <joint name="fl_hip" axis="0 1 0" range="-1.65806 -0.00000"/>
+          <inertial pos="-0.000000 0.008833 -0.057628" mass="0.06789" fullinertia="4.9713e-05 4.4738e-05 1.2747e-05 2.3732e-21 -2.5224e-22 -8.6189e-06"/>
+          <geom name="fl_thigh" type="capsule" size="0.012" fromto="0 0.0275 0 0 0.0275 -0.0800" rgba="0.25 0.28 0.32 1"/>
+          <body name="fl_shin" pos="0 0 -0.08000">
+            <joint name="fl_knee" axis="0 1 0" range="0.00000 2.09440"/>
+            <inertial pos="-0.000000 0.026571 -0.026741" mass="0.01296" fullinertia="1.4977e-05 1.5122e-05 5.3982e-07 3.6536e-20 -2.0258e-19 6.1198e-07"/>
+            <geom type="capsule" size="0.005" fromto="0 0.0275 0 0 0.0275 -0.0800" contype="0"/>
+            <geom name="fl_foot" type="sphere" size="0.0120" pos="0 0.0275 -0.0800" rgba="0.12 0.12 0.14 1" friction="1.0 0.01 0.001"/>
+          </body>
+        </body>
+      </body>
+      <body name="fr_hip" pos="0.11278 -0.04000 0">
+        <joint name="fr_abd" axis="1 0 0" range="-0.34907 0.34907"/>
+        <inertial pos="-0.002824 -0.001425 0.033854" mass="0.06905" fullinertia="2.7881e-05 2.6590e-05 1.2649e-05 6.3276e-07 -3.9155e-06 7.5494e-07"/>
+        <geom type="box" size="0.012 0.018 0.022" pos="0 -0.0040 0.0250" rgba="0.2 0.2 0.22 1" contype="0"/>
+        <body name="fr_thigh" pos="0 0 0.02500">
+          <joint name="fr_hip" axis="0 1 0" range="-1.65806 -0.00000"/>
+          <inertial pos="-0.000000 -0.008833 -0.057628" mass="0.06789" fullinertia="4.9713e-05 4.4738e-05 1.2747e-05 -2.3732e-21 -2.5224e-22 8.6189e-06"/>
+          <geom name="fr_thigh" type="capsule" size="0.012" fromto="0 -0.0275 0 0 -0.0275 -0.0800" rgba="0.25 0.28 0.32 1"/>
+          <body name="fr_shin" pos="0 0 -0.08000">
+            <joint name="fr_knee" axis="0 1 0" range="0.00000 2.09440"/>
+            <inertial pos="-0.000000 -0.026571 -0.026741" mass="0.01296" fullinertia="1.4977e-05 1.5122e-05 5.3982e-07 -3.6536e-20 -2.0258e-19 -6.1198e-07"/>
+            <geom type="capsule" size="0.005" fromto="0 -0.0275 0 0 -0.0275 -0.0800" contype="0"/>
+            <geom name="fr_foot" type="sphere" size="0.0120" pos="0 -0.0275 -0.0800" rgba="0.12 0.12 0.14 1" friction="1.0 0.01 0.001"/>
+          </body>
+        </body>
+      </body>
+      <body name="rl_hip" pos="-0.11278 0.04000 0">
+        <joint name="rl_abd" axis="1 0 0" range="-0.34907 0.34907"/>
+        <inertial pos="0.002824 0.001425 0.033854" mass="0.06905" fullinertia="2.7881e-05 2.6590e-05 1.2649e-05 6.3276e-07 3.9155e-06 -7.5494e-07"/>
+        <geom type="box" size="0.012 0.018 0.022" pos="0 0.0040 0.0250" rgba="0.2 0.2 0.22 1" contype="0"/>
+        <body name="rl_thigh" pos="0 0 0.02500">
+          <joint name="rl_hip" axis="0 1 0" range="0.00000 1.65806"/>
+          <inertial pos="0.000000 0.008833 -0.057628" mass="0.06789" fullinertia="4.9713e-05 4.4738e-05 1.2747e-05 -2.3732e-21 2.5224e-22 -8.6189e-06"/>
+          <geom name="rl_thigh" type="capsule" size="0.012" fromto="0 0.0275 0 0 0.0275 -0.0800" rgba="0.25 0.28 0.32 1"/>
+          <body name="rl_shin" pos="0 0 -0.08000">
+            <joint name="rl_knee" axis="0 1 0" range="-2.09440 -0.00000"/>
+            <inertial pos="0.000000 0.026571 -0.026741" mass="0.01296" fullinertia="1.4977e-05 1.5122e-05 5.3982e-07 -3.6536e-20 2.0258e-19 6.1198e-07"/>
+            <geom type="capsule" size="0.005" fromto="0 0.0275 0 0 0.0275 -0.0800" contype="0"/>
+            <geom name="rl_foot" type="sphere" size="0.0120" pos="0 0.0275 -0.0800" rgba="0.12 0.12 0.14 1" friction="1.0 0.01 0.001"/>
+          </body>
+        </body>
+      </body>
+      <body name="rr_hip" pos="-0.11278 -0.04000 0">
+        <joint name="rr_abd" axis="1 0 0" range="-0.34907 0.34907"/>
+        <inertial pos="0.002824 -0.001425 0.033854" mass="0.06905" fullinertia="2.7881e-05 2.6590e-05 1.2649e-05 -6.3276e-07 3.9155e-06 7.5494e-07"/>
+        <geom type="box" size="0.012 0.018 0.022" pos="0 -0.0040 0.0250" rgba="0.2 0.2 0.22 1" contype="0"/>
+        <body name="rr_thigh" pos="0 0 0.02500">
+          <joint name="rr_hip" axis="0 1 0" range="0.00000 1.65806"/>
+          <inertial pos="0.000000 -0.008833 -0.057628" mass="0.06789" fullinertia="4.9713e-05 4.4738e-05 1.2747e-05 2.3732e-21 2.5224e-22 8.6189e-06"/>
+          <geom name="rr_thigh" type="capsule" size="0.012" fromto="0 -0.0275 0 0 -0.0275 -0.0800" rgba="0.25 0.28 0.32 1"/>
+          <body name="rr_shin" pos="0 0 -0.08000">
+            <joint name="rr_knee" axis="0 1 0" range="-2.09440 -0.00000"/>
+            <inertial pos="0.000000 -0.026571 -0.026741" mass="0.01296" fullinertia="1.4977e-05 1.5122e-05 5.3982e-07 3.6536e-20 2.0258e-19 -6.1198e-07"/>
+            <geom type="capsule" size="0.005" fromto="0 -0.0275 0 0 -0.0275 -0.0800" contype="0"/>
+            <geom name="rr_foot" type="sphere" size="0.0120" pos="0 -0.0275 -0.0800" rgba="0.12 0.12 0.14 1" friction="1.0 0.01 0.001"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="fl_abd" joint="fl_abd"/>
+    <motor name="fl_hip" joint="fl_hip"/>
+    <motor name="fl_knee" joint="fl_knee"/>
+    <motor name="fr_abd" joint="fr_abd"/>
+    <motor name="fr_hip" joint="fr_hip"/>
+    <motor name="fr_knee" joint="fr_knee"/>
+    <motor name="rl_abd" joint="rl_abd"/>
+    <motor name="rl_hip" joint="rl_hip"/>
+    <motor name="rl_knee" joint="rl_knee"/>
+    <motor name="rr_abd" joint="rr_abd"/>
+    <motor name="rr_hip" joint="rr_hip"/>
+    <motor name="rr_knee" joint="rr_knee"/>
+  </actuator>
+  <sensor>
+    <accelerometer name="accel" site="imu"/>
+    <gyro name="gyro" site="imu"/>
+  </sensor>
+</mujoco>
+

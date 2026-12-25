@@ -1,0 +1,390 @@
+# ESTEL: the single source of truth for dimensions, masses, pins and control constants.
+#
+# Read by:
+#   * hardware/cad/build.py           -> CAD, STEP, STL, CAD_REPORT.md, mass.toml
+#   * hardware/schematics/gen_wiring.py -> the wiring diagram
+#   * sim/ (estel_sim.params)       -> the model, the gains, the generated firmware constants
+#
+# Units are in the key names (_mm, _g, _m_s, _rad, _hz ...).
+# The robot has not been built. "[measure]" in a comment means the value was NOT measured on the
+# real part: it comes from the standard, a datasheet or a typical seller listing, as the comment
+# says, and must be checked with calipers or a scale before it is trusted.
+
+[robot]
+name = "E.S.T.E.L."
+slug = "estel"
+version = 0
+frame = "x forward, y left, z up, origin on the floor under the middle of the wheel axle"
+
+[motor]
+# NEMA 17 stepper, short body. PLANNED PURCHASE, not owned. Face, hole pitch, pilot and shaft
+# diameter are the NEMA 17 standard; everything else is typical for a 40 mm body.
+face_mm = 42.3
+body_length_mm = 40.0           # [measure] the design accepts 34 to 40
+hole_pitch_mm = 31.0
+pilot_diameter_mm = 22.0
+pilot_height_mm = 2.0
+shaft_diameter_mm = 5.0
+shaft_length_mm = 24.0          # [measure] from the mounting face
+shaft_flat_to_centre_mm = 2.0   # [measure] D-flat: 4.5 mm across the flat
+thread_depth_mm = 4.5           # [measure] M3 thread in the face
+mass_g = 280.0                  # [measure] typical listing, 40 mm body
+rotor_inertia_g_cm2 = 54.0      # [measure] typical listing, 40 mm body
+holding_torque_nm = 0.40        # [measure] the roadmap's minimum
+rated_current_a = 1.5           # [measure] the roadmap asks for 1.5 to 2 A
+full_steps_per_rev = 200
+
+[driver]
+# TMC2209 step-stick. PLANNED PURCHASE, not owned.
+microsteps = 8
+run_current_ma = 1000           # RMS. Peak = 1.41 x RMS = 1.41 A, just under the motor's rated phase current
+hold_current_ma = 600           # RMS when standing still (a balancer never really stands still)
+sense_resistor_mohm = 110       # [measure] printed on the board; 110 is the usual value
+spreadcycle = true
+address_left = 0                # MS1 = GND, MS2 = GND
+address_right = 1               # MS1 = VIO, MS2 = GND
+uart_baud = 115200
+pullout_derating = 0.5          # [measure] usable torque at speed / holding torque. An assumption.
+
+[wheel]
+diameter_mm = 90.0              # over the tyre
+width_mm = 24.0
+tyre_thickness_mm = 4.0
+tyre_width_mm = 20.0
+tyre_stretch_mm = 1.0           # printed tyre bore is this much smaller than its seat
+inner_flange_height_mm = 1.5
+outer_lip_height_mm = 0.6
+rim_wall_mm = 3.5
+web_mm = 4.0
+hub_diameter_mm = 22.0
+hub_length_mm = 17.0
+bore_clearance_mm = 0.1         # per side, on the D bore. Tune with the fit_hub test piece.
+plate_gap_mm = 3.0              # side plate to wheel: clears the motor screw heads
+grub_from_inner_face_mm = 10.5  # set screw position along the hub
+web_hole_diameter_mm = 14.0
+web_hole_count = 5
+web_hole_radius_mm = 25.0
+cover_pilot_radius_mm = 8.0     # three M2 pilots in the hub's outer end, for the shell's wheel cover;
+cover_pilot_depth_mm = 5.0      # at 60, 180 and 300 degrees, away from the set screw at 0
+
+[frame]
+inner_width_mm = 130.0          # between the side plates: the pack's length plus 12 mm at each end for its leads
+depth_mm = 76.0                 # along x
+plate_mm = 5.0                  # side plates, printed flat
+plate_bottom_z_mm = 22.0
+tray_bottom_z_mm = 71.0         # battery tray underside: 4.9 mm of air over the motors. Its corner blocks hang lower, beside them
+floor_mm = 3.0                  # tray and deck plate thickness
+deck_bottom_z_mm = 105.0
+top_bottom_z_mm = 146.0
+top_mm = 6.0
+block_x_mm = 12.0               # corner blocks that hold the heat-set inserts
+block_y_mm = 8.0
+block_z_mm = 12.0
+window_width_mm = 40.0          # vent window in each side plate, next to the drivers
+window_z0_mm = 119.0
+window_z1_mm = 135.0
+cable_notch_width_mm = 20.0
+cable_notch_depth_mm = 8.0
+rib_mm = 2.4
+battery_rib_height_mm = 0.0     # 0: flat top, the straps locate the pack, and the tray prints with no support
+board_rib_height_mm = 4.0
+board_rib_y_mm = 40.0
+clamp_screw_x_mm = 14.0
+clamp_length_mm = 40.0
+clamp_height_mm = 4.0
+clamp_lip_mm = 4.0              # how far the clamp reaches over the board edge
+strap_y_mm = 30.0
+strap_slot_length_mm = 22.0
+strap_slot_width_mm = 3.5
+switch_x_mm = 4.0               # over the free strip between the ESP32 and the drivers
+switch_cutout_x_mm = 13.0       # [measure] rocker switch body, snap-in
+switch_cutout_y_mm = 20.0       # [measure]
+switch_depth_mm = 20.0          # [measure] body below the panel, without the terminals
+tether_hole_mm = 8.0
+tether_hole_y_mm = 38.0
+door_boss_x_mm = 10.0           # four bosses, two under the front and two under the back edge of the tray, with an
+door_boss_y_mm = 12.0           # insert along x each: the shell's battery door and backpack screw into them.
+door_boss_z_mm = 11.0           # Harmless on the bare frame
+door_boss_y0_mm = 16.0          # inner edge, from the centre line (the cable notch is 10)
+corner_radius_mm = 6.0
+
+[bumper]
+# TPU strips on the top plate: the first thing that touches the floor in a fall.
+length_mm = 140.0               # the frame's outer width
+flange_x_mm = 14.0
+flange_z_mm = 3.0
+nose_x_mm = 5.0                 # how far it sticks out in front of the top plate
+nose_z_mm = 11.0
+screw_y_mm = 35.0
+screw_inset_x_mm = 7.0
+corner_radius_mm = 2.4
+
+[battery]
+# OVONIC 3S 2200 mAh, XT60. IN TRANSIT. LiHV: 3.8 V per cell nominal, 4.35 V full.
+length_mm = 106.0               # [measure] typical 3S 2200 pack
+width_mm = 35.0                 # [measure]
+height_mm = 26.0                # [measure]
+mass_g = 185.0                  # [measure]
+cells = 3
+full_mv = 13050
+nominal_mv = 11400
+empty_mv = 10500                # stop here: 3.5 V per cell under load
+low_mv = 10800                  # warn here: 3.6 V per cell
+divider_top_ohm = 100000        # pack + to GPIO34
+divider_bottom_ohm = 22000      # GPIO34 to ground: 13.05 V reads as 2.35 V
+strap_width_mm = 20.0
+strap_thickness_mm = 2.0
+
+[electronics]
+# One prototype board on the deck carries everything. Sizes [measure]; clone boards differ.
+proto_x_mm = 70.0               # [measure] the ELEGOO kit has several sizes: use 70 x 90 or close
+proto_y_mm = 90.0
+proto_thickness_mm = 1.6
+proto_mass_g = 16.0             # [measure]
+esp32_x_mm = 28.5               # [measure] ESP32 DevKit V1, 30 pin
+esp32_y_mm = 51.5               # [measure]
+esp32_mass_g = 10.0             # [measure]
+header_height_mm = 8.5          # female header under each module
+tmc_x_mm = 15.3                 # [measure] step-stick footprint
+tmc_y_mm = 20.4                 # [measure]
+tmc_height_mm = 12.0            # [measure] with its heat sink
+tmc_mass_g = 3.0                # [measure] each, with heat sink
+buck_x_mm = 17.0                # [measure] MP1584EN module
+buck_y_mm = 22.0                # [measure]
+buck_mass_g = 2.0               # [measure]
+capacitor_diameter_mm = 10.0    # [measure] 470 uF 25 V electrolytic, one per driver
+capacitor_height_mm = 13.0      # [measure]
+capacitor_mass_g = 2.0          # [measure] each
+switch_mass_g = 6.0             # [measure]
+wiring_mass_g = 30.0            # [measure] motor leads, XT60 pigtail, fuse holder, jumpers
+# Layout on the prototype board, from the board centre (x forward, y left). A suggestion: the
+# CAD only needs it for the pictures, the clearances and the mass estimate.
+esp32_x0_mm = -25.5             # the USB socket looks out of the left side window; at -33.5 the window's
+                                # rounded end rubbed a straight plug (redesign stage A), 8 mm forward clears it
+esp32_y1_mm = 43.5
+tmc_x0_mm = 14.0
+tmc_y0_mm = 12.0                # left driver from here to +y; the right one is its mirror image
+buck_x0_mm = -3.0
+buck_y0_mm = -39.0
+capacitor_x_mm = 28.0
+capacitor_y_mm = 38.5
+
+[imu]
+# GY-6500 (MPU-6500) breakout. OWNED. Under the battery tray, on the centre line.
+model = "MPU6500"
+i2c_addr = 0x68
+who_am_i_accepted = [0x70, 0x71, 0x73, 0x68]
+board_x_mm = 25.0               # [measure] long side, along x
+board_y_mm = 15.0               # [measure]
+board_thickness_mm = 1.6
+hole_pitch_mm = 10.0            # [measure] same numbers as in the Lazaro repository
+hole_from_end_mm = 2.5          # [measure]
+boss_height_mm = 2.0
+boss_diameter_mm = 5.0
+mass_g = 2.0                    # [measure]
+accel_range_g = 4
+gyro_range_dps = 500
+dlpf_hz = 41                    # gyro and accel low-pass
+# Which chip axis points where, after mounting (board upside down under the tray, chip x forward).
+# Check in bring-up: docs/04-bring-up.md. "+x", "-x", "+y", "-y", "+z" or "-z".
+forward_axis = "+x"
+up_axis = "-z"
+# Noise for the simulator and the filters. Datasheet typical values at the DLPF above, raised for
+# a robot with stepper motors on the same frame. [measure] with a still log and an Allan plot.
+gyro_noise_rad_s = 0.005
+gyro_bias_rad_s = 0.03
+gyro_bias_walk_rad_s_sqrt_s = 0.0003
+accel_noise_m_s2 = 0.08
+accel_vibration_m_s2 = 0.6      # [measure] motor vibration seen by the accelerometer. A guess.
+
+[fasteners]
+m3_clear_mm = 3.4
+m3_insert_hole_mm = 4.0         # [measure] typical M3 x 5.7 insert, OD 4.6
+m3_insert_length_mm = 5.7
+m3_insert_depth_mm = 6.5
+m3_insert_boss_mm = 9.2         # at least twice the insert OD
+m3_head_diameter_mm = 5.7       # button head
+m3_head_height_mm = 1.65
+m3_washer_diameter_mm = 7.0
+m3_washer_thickness_mm = 0.5
+m2_pilot_mm = 1.7               # an M2 screw cuts its own thread in this hole
+m2_head_diameter_mm = 3.8
+slide_fit_mm = 0.2              # per side
+
+[print]
+# Ender-3 V3 KE. Solid densities; fill_factor is printed mass / solid mass for 3 walls and 25 %
+# infill, an estimate until the parts are weighed. [measure]
+bed_mm = 200.0
+density_petg_g_cm3 = 1.27
+density_pla_g_cm3 = 1.24
+density_tpu_g_cm3 = 1.21
+fill_factor = 0.6
+fill_factor_tpu = 0.9
+
+[pins]
+# ESP32 DevKit V1 (30 pin), labels as printed on the board (D21 = GPIO21).
+i2c_sda_gpio = 21
+i2c_scl_gpio = 22
+step_left_gpio = 25
+dir_left_gpio = 26
+step_right_gpio = 32
+dir_right_gpio = 33
+enable_gpio = 27                # both drivers, active low, pulled up to 3V3 with 10 kOhm
+tmc_uart_tx_gpio = 17           # through 1 kOhm to the shared PDN_UART line
+tmc_uart_rx_gpio = 16
+battery_adc_gpio = 34           # divider 100 kOhm / 22 kOhm
+led_gpio = 2                    # on-board LED
+button_gpio = 0                 # BOOT button: arm / disarm
+face_sda_gpio = 18              # the shell's two OLED eyes, on the second I2C controller (no firmware yet)
+face_scl_gpio = 19
+
+[control]
+control_hz = 250
+max_speed_m_s = 1.2             # wheel rim speed limit
+max_accel_m_s2 = 5.0            # wheel rim acceleration limit: the torque budget in the CAD report
+drive_speed_m_s = 0.5           # full stick
+drive_yaw_rad_s = 2.0           # full stick
+drive_accel_m_s2 = 0.8          # how fast the speed reference may change
+left_direction = 1              # +1 or -1: flips a motor without rewiring
+right_direction = -1            # the right motor faces the other way
+step_pulse_us = 2
+
+[safety]
+tilt_cutoff_rad = 0.785         # 45 degrees: motors off
+engage_tilt_rad = 0.087         # 5 degrees: balancing starts only inside this window ...
+engage_rate_rad_s = 0.35        # ... and this still ...
+engage_hold_ms = 500            # ... for this long
+command_timeout_ms = 500        # no drive frame for this long: references go to zero
+imu_timeout_ms = 20             # no good IMU sample for this long: motors off
+saturation_timeout_ms = 400     # wheel speed pinned at the limit for this long: motors off
+
+[estimator]
+# The Kalman and EKF noise terms are computed from the [imu] numbers above.
+# Derivation: docs/derivations/04-tilt-filters.md
+complementary_tau_s = 0.5
+gyro_noise_scale = 4.0          # the filters assume this many times the gyro noise: model error
+initial_angle_sigma_rad = 0.2   # how wrong the first tilt estimate may be
+initial_bias_sigma_rad_s = 0.05
+gyro_calibration_ms = 1000      # average the gyro for this long, standing still, at boot
+
+[lqr]
+# Bryson's rule: each weight is 1 / (largest acceptable value)^2. docs/derivations/03-lqr.md
+max_tilt_rad = 0.10
+max_tilt_rate_rad_s = 1.0
+max_position_m = 0.10
+max_speed_m_s = 0.50
+max_input_m_s2 = 2.5
+
+[pid]
+# Pole placement on the linear model. docs/derivations/02-pid.md
+inner_natural_hz = 2.0
+inner_damping = 0.9
+outer_ratio = 12.0              # the speed loop is this many times slower than the tilt loop
+outer_damping = 1.0
+
+[ble]
+name = "ESTEL"                  # set the same name in olivaw-pilot: Settings, Device name
+
+[shell]
+# The Lantern shell (docs/design/2026-12-redesign-d.md): concept A LANTERN's faceted body with
+# concept C FIELD's visor head. Torso, head with two OLED eyes behind lens hoods, arms that are the
+# forward parking stand, a backpack that is the backward one. It bolts on the bare frame.
+# fitted = false: build.py writes mass.toml for the bare frame (the default, roadmap rule 7: build
+# bare, bring up, identify). true: for the frame with the shell on. Every part is drawn either way.
+# After changing it: hardware/cad/cad.sh && cd sim && uv run estel codegen && uv run estel report --write
+fitted = false
+wall_mm = 1.0                   # torso, head and belly skins (PLA+): two 0.5 mm lines; the facets and ribs stiffen them
+load_wall_mm = 2.4              # backpack and the parts that take a fall (PETG)
+chamfer_mm = 7.0                # 45-degree chamfer of the backpack's back edges (the skid sits on the lower one)
+panel_gap_mm = 0.4              # visible seam between two parts that meet
+fill_factor_thick = 0.8         # [measure] printed / solid mass of the arms, the neck and the shoulder plates
+# Torso: a faceted hood over the top of the frame, open at the bottom, printed crown down.
+# torso_x_mm and torso_y_mm are the frame's box (back face x = -41, side walls y = +-79); the prow
+# stands out to x = 46 in shell_torso.py.
+torso_x_mm = 82.0
+torso_y_mm = 158.0
+torso_z0_mm = 110.0
+torso_z1_mm = 184.0
+# Shoulders: a black PETG frame on each side plate, round its window, on the deck and top cross-member screws
+shoulder_x_mm = 0.0
+shoulder_z_mm = 152.0
+shoulder_plate_mm = 3.0
+shoulder_boss_mm = 7.0          # side plate face to boss face; the torso wall rests just outside it
+shoulder_boss_d_mm = 34.0
+shoulder_screw_boss_d_mm = 9.2
+key_x_mm = 12.0                 # the arm's tenon in the boss's pocket: it carries the fall's torque
+key_z_mm = 22.0
+key_depth_mm = 4.0
+arm_screw_x_mm = 10.5           # two M3 from the arm's outer face into inserts in the boss
+# Arm (white PETG), fixed; the hand is the forward parking stand
+arm_y0_mm = 100.5               # inner face: 3.5 mm outside the wheel
+arm_mm = 10.0
+hub_d_mm = 32.0
+flange_d_mm = 38.0
+flange_mm = 2.0
+elbow_x_mm = 16.0
+elbow_z_mm = 106.0
+hand_x_mm = 54.0
+hand_z_mm = 70.0
+arm_w_root_mm = 20.0
+arm_w_hand_mm = 14.0
+hand_d_mm = 22.0
+pad_mm = 2.5                    # TPU ring round the hand, printed this much under size and stretched on
+pad_stretch_mm = 0.6
+counterbore_mm = 6.5
+screw_floor_mm = 4.0
+# Neck pedestal (black PETG) on the four bumper inserts, with the kill switch on top
+pedestal_x0_mm = -28.4
+pedestal_x1_mm = 14.4
+pedestal_y_mm = 26.8
+pedestal_rise_mm = -2.0         # its roof 2 mm under the crown: the rocker stands 3 mm proud, 14.6 mm free under the chin
+pedestal_wall_mm = 1.6
+pedestal_roof_mm = 2.0          # the switch's clips catch under it (the library switch is made for a 1 to 2 mm panel)
+foot_mm = 2.4
+foot_bar_mm = 9.0
+foot_y_mm = 80.0
+switch_x_mm = 4.0
+neck_x_mm = -14.5
+neck_d_mm = 20.0
+neck_bore_mm = 12.0             # four OLED wires and their connector go down it
+neck_flange_d_mm = 30.0
+neck_flange_mm = 4.4
+neck_screw_r_mm = 9.5
+# Head (concept C FIELD): a white faceted helmet on a black chin-and-visor part. head_x1_mm is the
+# visor's face, recessed 4.4 mm behind the helmet's front (x = 30).
+head_x0_mm = -32.0
+head_x1_mm = 25.6
+head_y_mm = 88.0
+head_z0_mm = 204.0
+head_z1_mm = 238.0
+chin_mm = 2.4
+face_mm = 1.6
+eye_y_mm = 18.0
+eye_z_mm = 221.0
+eye_w_mm = 24.0                 # window over the OLED's 21.7 x 10.9 mm active area (the module's datasheet size)
+eye_h_mm = 13.0
+oled_hole_pitch_mm = 24.0       # [measure] the module's four M2 holes, square; boards differ (23 to 24 mm)
+oled_standoff_mm = 1.6          # face to the OLED board: the glass sits in between
+oled_addr_left = 0x3C           # the module's default; the right eye moves its address resistor to 0x3D
+oled_addr_right = 0x3D
+# Battery door (black PLA+) between the wheels at the front, under the white belly armour
+hip_mm = 1.2                    # the door panel; the belly armour glued on it makes the sandwich
+hip_y_mm = 138.0
+hip_z0_mm = 52.0
+hook_mm = 3.0                   # lip under the deck's edge
+hip_slots = 6
+# Backpack (white PETG): the backward parking stand, on the tray's back bosses (it is the back panel too)
+pack_x0_mm = -66.0
+pack_y_mm = 72.0
+pack_z0_mm = 58.0
+pack_z1_mm = 104.0
+tube_d_mm = 10.0
+# Wheel covers (orange PLA+): turn with the wheel, three M2 into the hub
+cover_mm = 1.6
+# The family mark: raised 0.6 mm on plates printed face up; change colour at the letters
+mark_mm = 0.6
+plate_mm = 1.2                  # under the raised letters; the colour swap is at this height
+recess_mm = 0.4                 # the plates sit this deep in the 1.0 mm skin (0.6 mm stays behind them)
+name_em_mm = 12.0               # E.S.T.E.L., capitals 8.3 mm, 61 mm long
+model_em_mm = 8.7               # PROJECT OLIVAW · P1, capitals 6.1 mm, 102 mm long
+stencil_em_mm = 9.0             # the stencils E-01 (head) and P1 (backpack), concept C's

@@ -32,6 +32,10 @@ def _f(*v: float) -> str:
     return " ".join(f"{x:.6f}" for x in v)
 
 
+def _angle(a: Point, b: Point) -> float:
+    return math.atan2(b[1] - a[1], b[0] - a[0])
+
+
 class Model(Robot):
     """The coupled version (V1): two TT motors, four cranks, one duty."""
 
@@ -64,12 +68,12 @@ class Model(Robot):
 
     # ---- the mechanism
 
-    def joints(self, leg: str, crank: float) -> dict[str, Point]:
+    def joints(self, leg: str, crank: float, rear_phase: float | None = None) -> dict[str, Point]:
         """World-side (x, z) of a leg's joints, robot frame, for a front-left crank angle."""
         fore, side = LEGS[leg]
         own = crank + (0.0 if side > 0 else math.pi)            # left and right cranks are opposed
         if fore < 0:
-            own += math.radians(self.p["rear_phase_deg"])       # how many teeth the chains were moved
+            own += math.radians(self.p["rear_phase_deg"] if rear_phase is None else rear_phase)     # teeth the chains were moved
         p = solve(self.p.hardware["linkage"], own if fore > 0 else math.pi - own)
         return {n: (fore * (self.axle_x - q[0]), q[1]) for n, q in p.items()}
 
@@ -149,6 +153,7 @@ class Model(Robot):
         <joint name="axle_{name}" type="hinge" axis="0 1 0" armature="{rotor:.8f}" frictionloss="{p['drive_friction_nm']}" damping="1e-5"/>
         {legs[left][0]}{legs[right][0]}
       </body>""" for name, s, left, right in (("front", 1, "fl", "fr"), ("rear", -1, "rl", "rr")))
+        grip = p["foot_friction"] if self.scenario.friction is None else self.scenario.friction
         return f"""<mujoco model="potro">
   <compiler angle="radian" autolimits="true"/>
   {VISUAL}
@@ -157,7 +162,7 @@ class Model(Robot):
     <equality solref="0.0015 1" solimp="0.98 0.999 0.0001"/>
     <default class="pivot"><joint armature="2e-7" frictionloss="{p['pivot_friction_nm']}" damping="2e-6"/></default>
     <default class="shape"><geom contype="0" conaffinity="0" group="1"/></default>
-    <default class="foot"><geom contype="2" conaffinity="0" group="1" condim="3" friction="{p['foot_friction']} 0.005 0.0001" solref="0.006 1" priority="0"/></default>
+    <default class="foot"><geom contype="2" conaffinity="0" group="1" condim="3" friction="{grip} 0.005 0.0001" solref="0.006 1" priority="0"/></default>
   </default>
   <asset>
     {MATERIALS}
@@ -207,6 +212,18 @@ class Model(Robot):
 
     def scene_mesh(self) -> str:
         return "potro"
+
+    def mesh_turn(self) -> dict[str, float]:
+        """The CAD has front and rear in step. With the chains moved, the rear parts start turned."""
+        now, out = self.p["rear_phase_deg"], {}
+        if now:
+            drawn = {leg: self.joints(leg, 0.0, 0.0) for leg in ("rl", "rr")}
+            for leg, was in drawn.items():
+                j = self.joints(leg, 0.0)
+                for body, (a, b) in {"k": "AE", "j": "AC", "c": "BE", "upper": "BC", "lower": "EF", "f": "DF"}.items():
+                    out[f"{leg}_{body}"] = _angle(was[a], was[b]) - _angle(j[a], j[b])
+            out["axle_rear"] = math.radians(-now)
+        return {k: round(math.remainder(v, math.tau), 5) for k, v in out.items()}
 
     # ---- the robot at work
 

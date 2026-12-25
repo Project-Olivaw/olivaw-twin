@@ -1,0 +1,92 @@
+[
+ {
+  "name": "setpoint",
+  "hex": "d7010100a40124fafa007cfcfa94",
+  "fields": {
+   "seq": 1,
+   "throttle_permille": 420,
+   "roll_cdeg": -1500,
+   "pitch_cdeg": 250,
+   "yaw_rate_ddps": -900
+  }
+ },
+ {
+  "name": "arm",
+  "hex": "d70207005aa57073",
+  "fields": {
+   "seq": 7
+  }
+ },
+ {
+  "name": "stop",
+  "hex": "d703ffffb139",
+  "fields": {
+   "seq": 65535
+  }
+ },
+ {
+  "name": "motor_test",
+  "hex": "d7040900049600e80395ff",
+  "fields": {
+   "seq": 9,
+   "mask": 4,
+   "duty_permille": 150,
+   "duration_ms": 1000
+  }
+ },
+ {
+  "name": "throttle_cap",
+  "hex": "d7050a002c01b37a",
+  "fields": {
+   "seq": 10,
+   "permille": 300
+  }
+ },
+ {
+  "name": "ping",
+  "hex": "d7060b00b413",
+  "fields": {
+   "seq": 11
+  }
+ },
+ {
+  "name": "telemetry",
+  "hex": "d781f40140e20100020006d204c9fd2823f1ff1400b80bb202bc02a802c6021e0f2c019c015c73",
+  "fields": {
+   "seq": 500,
+   "ms": 123456,
+   "state": "armed",
+   "reason": "boot",
+   "flags": 6,
+   "rpy_cdeg": [
+    1234,
+    -567,
+    9000
+   ],
+   "gyro_ddps": [
+    -15,
+    20,
+    3000
+   ],
+   "duty_permille": [
+    690,
+    700,
+    680,
+    710
+   ],
+   "vbat_mv": 3870,
+   "throttle_cap_permille": 300,
+   "loop_us": 412
+  }
+ },
+ {
+  "name": "ack",
+  "hex": "d782030002070003a29d",
+  "fields": {
+   "seq": 3,
+   "command_type": 2,
+   "command_seq": 7,
+   "code": "not_level"
+  }
+ }
+]

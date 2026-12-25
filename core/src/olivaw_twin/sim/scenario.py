@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -19,6 +19,7 @@ class Push:
     t: float
     seconds: float
     force: tuple[float, float, float]
+    at_mm: tuple[float, float, float] | None = None     # where it touches, from the body's origin; None: its centre of mass
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,8 @@ class Scenario:
     payload_g: float = 0.0
     payload_mm: tuple[float, float, float] = (0.0, 0.0, 40.0)
     noise: bool = True
+    # what stays when a run is repeated with its own commands: where it was, not what was done to it
+    PLACE: ClassVar[tuple[str, ...]] = ("ground", "ramp_deg", "step_mm", "rough_mm", "start_m", "friction", "payload_g")
 
     def command(self, t: float) -> dict[str, float]:
         """The command in force at `t`."""

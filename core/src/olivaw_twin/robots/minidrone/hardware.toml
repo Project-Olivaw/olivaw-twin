@@ -1,0 +1,337 @@
+# Olivaw Minidrone: every dimension and constant. Units are in the key names.
+# This file is the single source of truth: the CAD (hardware/cad/build.py), the schematics
+# (hardware/schematics/gen_schematics.py), the simulator (sim/), the generated firmware constants
+# (firmware/mini-params) and the generated constants of the two apps all read it.
+#
+# NOTHING HERE WAS MEASURED ON THE REAL KIT. The kit is on the table as loose parts; it has not
+# been soldered and nothing has been flashed. Tags:
+#   [schematic]  read off the vendor's schematic SCH_XW_Z1_V2.0.pdf (docs/sources.md)
+#   [vendor-fw]  read in the vendor's Arduino source (facts and behaviour only; no code was copied)
+#   [vendor-doc] the vendor's assembly sheet and its photographs
+#   [bom]        the parts list printed by the seller
+#   [cover-stl]  measured on the vendor's "Drone protective cover.stl" with a script
+#   [datasheet]  the manufacturer's datasheet, opened (docs/sources.md)
+#   [design]     a choice made in this repository
+#   [measure]    an estimate: the comment says where it came from and how to measure it
+
+[robot]
+name = "Olivaw Minidrone"
+slug = "olivaw-minidrone"
+frame = "x forward, y left, z up. Body origin: centre of the drone PCB, top face. Forward is the antenna end of the DevKit; the USB connector and the battery connector are at the tail"
+# Rotations: roll about +x (left side up is positive), pitch about +y (nose down is positive),
+# yaw about +z (counter-clockwise seen from above is positive). Right-hand rule on every axis.
+
+[kit]
+listing = "ESP32 drone DIY kit, Zave / Xinwei, board XW_Z1 V2.0, firmware XW-Drone (AliExpress item 1005013106847900), shipped without battery"
+board = "XW_Z1 V2.0"                # [schematic] title block; "V2.0" must also be on the silkscreen: [measure]
+upstream_design = "Cherglow E1 Mini (https://oshwhub.com/songge8/project_qqqyfdkm), CC BY-NC-SA 4.0"
+mcu = "ESP32-WROOM-32 on a 30-pin DevKit V1" # [schematic] [bom]. The LISTING says ESP32-S3: [measure] read the shield on the module
+usb_serial = "CH340"                # [vendor-doc]; [measure] read the chip next to the USB connector (CH340 or CP2102)
+
+# ---------------------------------------------------------------------------------- airframe
+[frame]
+motor_square_mm = 84.4              # [cover-stl] motor axis to motor axis along x and along y: the four hub holes of the
+                                    #   vendor's cover sit at (+-42.19, +-42.19) mm. [measure] centre to centre with calipers
+core_size_mm = 46.0                 # [measure] the square centre of the PCB. Estimated from the vendor's photograph,
+                                    #   scaled by the 38.1 mm length of a 15-pin header
+arm_width_mm = 8.0                  # [measure] estimated from the same photograph
+pcb_thickness_mm = 1.6              # [measure] the upstream design says to order 1.6 mm
+foot_below_pcb_mm = 20.0            # [measure] table to the underside of the PCB, on the motor mounts
+foot_size_mm = [1.6, 10.0]          # [measure] thickness and width of one mount leg
+battery_bay_mm = 12.0               # [measure] the upstream page gives a 12 mm bracket under the board
+
+# Motor order and spin, seen from above. Order: [schematic] PWM1..PWM4. Spin: [vendor-fw] the mixer adds
+# yaw torque to front left and rear right, so those two turn clockwise; [vendor-doc] the wire colours and
+# the A / B propellers agree. spin: +1 = counter-clockwise seen from above, -1 = clockwise.
+[[motor]]
+name = "M1"
+position = "front right"
+net = "PWM1"
+sign_xy = [1, -1]
+spin = 1
+wires = "black and white"
+prop = "B"
+[[motor]]
+name = "M2"
+position = "rear right"
+net = "PWM2"
+sign_xy = [-1, -1]
+spin = -1
+wires = "red and blue"
+prop = "A"
+[[motor]]
+name = "M3"
+position = "rear left"
+net = "PWM3"
+sign_xy = [-1, 1]
+spin = 1
+wires = "black and white"
+prop = "B"
+[[motor]]
+name = "M4"
+position = "front left"
+net = "PWM4"
+sign_xy = [1, 1]
+spin = -1
+wires = "red and blue"
+prop = "A"
+
+[motors]
+type = "8520 brushed coreless"      # [schematic] [bom]. The LISTING text says 716: [measure] the can with calipers
+can_diameter_mm = 8.5               # the "85" in 8520; [measure]
+can_length_mm = 20.0                # the "20" in 8520; [measure]
+can_top_above_pcb_mm = 19.0         # [measure] how far the can stands above the top face of the PCB. Chosen so the model's
+                                    #   propellers and bumper pass ABOVE the DevKit, which they overlap seen from above;
+                                    #   the real height is whatever the rubber ring and the mount give: measure it
+ring_wall_mm = 1.0                  # [measure] rubber ring between the can and the hole in the arm (drawing only)
+ring_height_mm = 4.0                # [measure]
+shaft_diameter_mm = 1.0             # [bom] "1 mm / 1.2 mm shaft": [measure] which one
+mass_g = 5.0                        # [measure] one motor with its leads on a 0.01 g scale. Typical figure for an 8520
+mount_mass_g = 1.5                  # [measure] the mount leg and the rubber ring of one motor
+time_constant_s = 0.050             # [measure] thrust response to a duty step. Guess; identify on the rig (docs/11-tuning.md)
+max_thrust_n = 0.35                 # [measure] one motor, full duty, fresh cell. Guess. Thrust stand: docs/11-tuning.md
+thrust_linear_fraction = 0.3        # [measure] thrust / max = a*d + (1 - a)*d^2 with d = duty; fit a on the thrust stand
+torque_to_thrust_m = 0.008          # [measure] yaw reaction torque per newton of thrust. Guess for a 75 mm propeller
+stall_current_a = 2.5               # [measure] one motor held still at full duty. Guess; sets the battery rating in bom.md
+hover_current_a = 1.0               # [measure] one motor at hover duty. Guess
+pwm_hz = 20000                      # [design] see docs/derivations/07-mosfet-stage.md. Above hearing, and four times
+                                    #   fewer switching edges than the pack firmware's 78 kHz, which is only the fastest
+                                    #   a 10 bit counter runs from 80 MHz. The designer later went down to 25 kHz "to
+                                    #   reduce MOSFET stress" (docs/sources.md, disagreements row 6)
+vendor_pwm_hz = 78000               # [vendor-fw] motors.ino
+pwm_bits = 10                       # [vendor-fw] 10 bits; 80 MHz / 20 kHz leaves room for 11
+
+[props]
+diameter_mm = 75.0                  # [measure] estimated from the vendor's photograph and the 82 mm bore of their cover
+hub_above_pcb_mm = 25.0             # [measure] height of the propeller disc above the top face of the PCB
+thickness_mm = 5.0                  # [measure] swept height of the blades
+mass_g = 0.8                        # [measure]
+bore_mm = 1.0                       # [measure] must match the motor shaft
+
+[battery]
+# NOT IN THE KIT. See hardware/bom.md.
+chemistry = "1S LiPo"
+connector = "JST PH 2.0, 2 pin"     # [schematic] U2 is WAFER-PH2.0-2PWZ. Pin 1 = VBAT (+), pin 2 = GND
+capacity_mah = 900                  # [bom] the seller lists a 3.7 V 900 mAh cell
+min_discharge_c = 25                # [design] the designer and Flix both say 25C or more (docs/sources.md, row 10);
+                                    #   4 motors at stall is about 10 A. The PH 2.0 plug is rated 2 A: expect sag
+nominal_v = 3.7
+full_v = 4.2
+low_v = 3.5                         # [design] warn and refuse to arm (the vendor firmware also uses 3.5)
+critical_v = 3.2                    # [design] under load for one second: failsafe ramp-down
+present_v = 2.5                     # [design] below this the pin is taken as "no battery" and nothing is reported
+size_mm = [40.0, 25.0, 9.0]         # [measure] typical 902540 cell: length, width, thickness
+mass_g = 20.0                       # [measure]
+top_below_pcb_mm = 0.5              # [measure] gap between the underside of the PCB and the cell
+
+[mass]
+pcb_g = 16.0                        # [measure] the soldered board: PCB, SMD parts, connectors, headers, IMU module
+devkit_g = 9.6                      # [measure] the ESP32 DevKit V1
+guard_g = 8.0                       # from hardware/cad/CAD_REPORT.md (PETG); build.py fails if it drifts by 20 percent
+cg_above_pcb_mm = 0.0               # [measure] balance the drone on a ruler edge
+
+[aero]
+linear_drag_n_per_m_s = 0.03        # [measure] guess
+angular_drag_nm_per_rad_s = 3.0e-5  # [measure] guess
+
+# ---------------------------------------------------------------------------------- electronics
+[devkit]
+# Reference body for the CAD and where its pins land. [measure] every dimension on the board that arrives.
+size_mm = [51.5, 28.0, 1.6]         # length (x), width (y), board thickness
+row_spacing_mm = 25.4               # [measure] distance between the two 15-pin rows. Some 30-pin boards differ
+pins_per_row = 15
+pitch_mm = 2.54
+header_height_mm = 8.5              # [measure] female header body
+standoff_mm = 11.0                  # [measure] top face of the drone PCB to the underside of the DevKit
+module_size_mm = [25.5, 18.0, 3.1]  # [measure] the shielded radio module on the DevKit: length, width, height (drawing only)
+usb_size_mm = [6.0, 8.0, 3.0]       # [measure] the USB connector body (drawing only)
+
+[pins]
+# Classic ESP32 GPIO numbers. [schematic] and [vendor-fw] agree on every line except sbus_rx.
+motor_m1_gpio = 15                  # PWM1, front right. Strapping pin (MTDO): docs/reverse-engineering/01-circuit.md
+motor_m2_gpio = 13                  # PWM2, rear right
+motor_m3_gpio = 12                  # PWM3, rear left. Strapping pin (MTDI): must be low at reset
+motor_m4_gpio = 14                  # PWM4, front left
+spi_sck_gpio = 18                   # IMU module pin SCL
+spi_miso_gpio = 19                  # IMU module pin ADO
+spi_mosi_gpio = 23                  # IMU module pin SDA
+spi_cs_gpio = 5                     # IMU module pin NCS. Strapping pin, pulled up inside the chip
+vbat_adc_gpio = 36                  # VP, ADC1 channel 0, input only
+led_gpio = 2                        # the DevKit's own LED, active high
+uart_tx_gpio = 1                    # UART0 to the CH340: the USB serial link
+uart_rx_gpio = 3
+sbus_rx_schematic_gpio = 4          # [schematic] H3 pin 1 is on net D4
+sbus_rx_vendor_fw_gpio = 16         # [vendor-fw] the pack's board_config.h only; current upstream and an independent
+                                    #   firmware say 4 (docs/sources.md, row 4). Not used here; [measure] by continuity
+
+[pins_s3]
+# Only if the board that arrives is an ESP32-S3. [vendor-fw] board_config.h. Not built here yet.
+motors_rl_rr_fr_fl_gpio = [4, 5, 6, 7]
+spi_sck_miso_mosi_cs_gpio = [12, 13, 11, 10]
+vbat_adc_gpio = 1
+led_gpio = 2
+
+[power]
+ldo = "ME6118A33PG"                 # [schematic] [bom] U1, SOT-89-3: pin 1 GND, pin 2 VIN (and the tab), pin 3 VOUT [datasheet]
+ldo_dropout_mv_at_100ma = 80        # [datasheet]
+ldo_dropout_mv_at_500ma = 400       # [datasheet]
+divider_top_ohm = 10000             # [schematic] R11, VBAT to the ADC node
+divider_bottom_ohm = 33000          # [schematic] R10, the ADC node to ground. [vendor-fw] agrees: VBAT = Vadc x 43 / 33
+adc_attenuation_db = 11
+adc_linear_max_mv = 2450            # [datasheet] ESP32: at 11 dB the effective range ends at 2450 mV
+adc_raw_lo = 190                    # [measure] nominal line of an uncalibrated classic ESP32 at 11 dB: this code ...
+adc_pin_mv_lo = 150                 #           ... is about this voltage at the pin, and
+adc_raw_hi = 4095                   #           full scale ...
+adc_pin_mv_hi = 3100                #           ... is about this. Not datasheet figures: chips differ by several percent
+adc_gain_permille = 1000            # [measure] two-point calibration against a multimeter (docs/derivations/06-battery-adc.md)
+adc_offset_mv = 0                   # [measure]
+gate_series_ohm = 47                # [schematic] R1, R3, R5, R7
+gate_pulldown_ohm = 10000           # [schematic] R2, R4, R6, R8
+motor_led_ohm = 1000                # [schematic] R12..R15
+mosfet = "AO3416"                   # [schematic] [bom] Q1..Q4, SOT-23
+mosfet_vgs_th_max_v = 1.1           # [datasheet]
+mosfet_rds_on_2v5_mohm = 26         # [datasheet] maximum at VGS = 2.5 V
+mosfet_gate_charge_nc = 10          # [datasheet] typical at VGS = 4.5 V
+mosfet_internal_gate_ohm = 1800     # [datasheet] typical: the part is ESD protected and slow
+mosfet_turn_off_us = 6.0            # [datasheet] turn-off delay 3.76 us + fall 2.24 us at 4.5 V drive
+mosfet_turn_on_us = 0.61            # [datasheet] turn-on delay 0.28 us + rise 0.33 us
+flyback_diode = "1N5819W"           # [bom]; the schematic prints B5819W. SOD-123 Schottky, D1..D4
+
+[imu]
+part = "MPU-6500"                   # [schematic] [bom] on a 10-pin GY-6500 style module
+who_am_i_accepted = [0x70, 0x71, 0x73]      # MPU-6500, MPU-9250, MPU-9255: the same register layout
+spi_hz = 1000000                    # [design] 1 MHz, the conservative figure for register access
+spi_mode = 3                        # [measure] clock idles high, sampled on the rising edge: the convention for this
+                                    # chip family. The product specification could not be opened from here; if
+                                    # WHO_AM_I reads 0x00 or 0xFF with good wiring, try 0
+accel_range_g = 8                   # [design] the vendor firmware uses 4
+gyro_range_dps = 2000               # [vendor-fw]
+dlpf_cfg = 2                        # [design] CONFIG and ACCEL_CONFIG2: 92 Hz on both
+dlpf_hz = 92
+dlpf_delay_ms = 3.9                 # gyro path, register map table for DLPF_CFG = 2
+# Chip axes to body axes. [vendor-fw] imu.ino: chip face up, X of the module silkscreen towards the right of
+# the drone, Y towards the front. Each row is a body axis written in chip axes: body = (chip y, -chip x, chip z).
+# [measure] with the desktop app: level reads +1 g on z; nose down reads a negative x; left side up reads a positive y.
+mount_rotation = [[0, 1, 0], [-1, 0, 0], [0, 0, 1]]
+gyro_noise_dps_rms = 0.1            # [measure]
+accel_noise_g_rms = 0.01            # [measure]
+gyro_bias_dps = 2.0                 # [measure] worst case used by the simulator before calibration
+module_size_mm = [25.0, 15.0, 1.6]  # [measure] the IMU module board, for the drawings only. No source gives it, and no
+                                    #   source gives where it sits on the drone PCB: the silkscreen is the authority
+
+# ---------------------------------------------------------------------------------- control (designed in sim/)
+[control]
+loop_hz = 500                       # [design] one 15-byte SPI read at 1 MHz is 0.12 ms
+telemetry_hz = 50                   # over UDP
+serial_telemetry_hz = 25            # over USB serial: 25 x 63 bytes fits 115200 baud ten times over
+loop_delay_ms = 6.0                 # [design] gyro filter 3.9 ms + one loop period 2 ms, rounded up
+rate_crossover_rad_s = 30.0         # [design] roll and pitch rate loops
+yaw_crossover_rad_s = 8.0           # [design]
+angle_bandwidth_ratio = 5.0         # [design] angle loop gain = rate crossover / this
+integral_ratio = 8.0                # [design] PI corner = crossover / this
+derivative_filter_hz = 40.0         # [design]
+max_angle_deg = 25.0                # [design] largest roll or pitch setpoint (the vendor firmware allows 30)
+max_rate_dps = 360.0                # [design]
+max_yaw_rate_dps = 180.0
+max_angular_accel_rad_s2 = 200.0    # [design] output limit of a rate loop
+max_yaw_accel_rad_s2 = 15.0         # [design]
+mahony_kp = 0.4                     # [design]
+mahony_ki = 0.05                    # [design]
+accel_trust_band_g = 0.25           # [design]
+phase_margin_min_deg = 45.0         # [design] sim/tests fail under this, also with the motor constant off by 50 percent
+gain_margin_min_db = 6.0
+param_scale_min = 0.25              # [design] a run-time gain may go from this ...
+param_scale_max = 4.0               #          ... to this times its designed value
+
+[safety]
+link_timeout_ms = 400               # [design] no valid setpoint for this long: failsafe
+failsafe_ramp_ms = 1500             # [design] level the drone and ramp the thrust to zero over this, then disarm
+tilt_limit_deg = 65.0               # [design] armed and tilted past this: motors off at once
+arm_level_deg = 10.0                # [design]
+arm_still_dps = 10.0                # [design]
+arm_throttle_permille = 50          # [design]
+imu_fault_ticks = 5                 # [design] missed IMU reads in a row: motors off (10 ms at 500 Hz)
+gyro_calibration_ms = 1500          # [design]
+accel_calibration_ms = 1000         # [design] level calibration averages this long
+accel_trim_max_g = 0.15             # [design] a level calibration larger than this is refused: the drone was not level
+motor_stop_permille = 30            # [design] armed with the throttle under this: motors off
+motor_test_max_ms = 3000            # [design] a motor test stops itself after this
+motor_test_max_permille = 300       # [design] and never asks for more than this
+session_timeout_ms = 10000          # [design] the "propellers are off" confirmation expires this long after the last frame
+battery_critical_hold_ms = 1000     # [design]
+rig_throttle_cap_permille = 300     # [design] tethered tests are capped at 30 percent
+
+[link]
+ap_ssid_prefix = "olivaw-mini-"     # the last two MAC bytes follow
+ap_password = "props-off-1st"       # [design] change it in your fork; WPA2 needs 8 characters or more
+ap_ip = [192, 168, 4, 1]
+udp_port = 2392                     # [design] not the stock firmware's 14550 (MAVLink) or 8080 (web page)
+ap_channel = 6
+serial_baud = 115200
+stock_ap_ssid = "XW_Drone_WiFi"     # [vendor-doc] [vendor-fw]
+stock_ap_password = "12345678"      # [vendor-doc] [vendor-fw]
+stock_web_url = "http://192.168.4.1:8080"
+
+# ---------------------------------------------------------------------------------- printed parts
+[print]
+bed_mm = 200.0
+sliding_fit_mm = 0.2                # per side
+m3_clearance_mm = 3.4
+insert_hole_mm = 4.0                # M3 heat-set insert, 4.6 mm outside, melts into a 4.0 mm hole
+insert_depth_mm = 6.0
+insert_boss_mm = 9.2
+
+[bearing]
+# 623ZZ from the owned 68-piece kit (potro/hardware/bom.md).
+name = "623ZZ"
+bore_mm = 3.0
+od_mm = 10.0
+width_mm = 4.0
+press_fit_undersize_mm = 0.05
+
+[guard]
+# Our own propeller bumper: a flat ring around each propeller, just under the blades, held by a clip on
+# each motor can. It keeps the blade tips off a wall. It is NOT a cage: fingers reach the blades from above.
+material = "PETG"
+prop_clearance_mm = 2.5             # ring inner radius = propeller radius + this
+ring_width_mm = 1.8                 # [design] radial
+ring_height_mm = 2.4                # [design]
+spoke_width_mm = 2.0
+spoke_height_mm = 1.6
+spoke_angles_deg = [0.0, 120.0, 240.0]   # from the outward diagonal; none points at the centre of the drone
+clip_height_mm = 5.0
+clip_wall_mm = 1.2
+clip_grip_mm = 0.1                  # the clip bore is the can diameter minus this
+clip_opening_deg = 100.0            # open towards the centre so it snaps onto the can from outside
+top_below_can_top_mm = 0.5          # the flat top face of the bumper sits this far under the top of the cans
+bridge_width_mm = 2.0               # joins neighbouring rings where they come closest
+
+[jig]
+# Soldering jig: holds the bare PCB flat and still, arms in channels, while parts are placed.
+wall_mm = 2.4
+floor_mm = 2.0
+pocket_depth_mm = 1.2               # the PCB stands 0.4 mm proud so tweezers reach the edge
+clearance_mm = 0.4                  # around the PCB outline: the real outline is [measure]
+pad_margin_mm = 14.0                # how far the tray extends past the motor axes
+thumb_notch_mm = 16.0               # cut-outs to lift the board out
+
+[rig]
+# One-axis tether: the drone rolls about its x axis on two 623ZZ bearings.
+axis_height_mm = 110.0              # pivot above the table
+stop_angle_deg = 35.0               # mechanical stops
+upright_x_mm = 95.5                 # centre plane of each upright
+upright_thickness_mm = 6.0
+upright_width_mm = 44.0
+base_size_mm = [198.0, 80.0, 4.0]      # 198 mm: the bed is 200
+spine_width_mm = 10.0               # the cradle spine runs between the left and right propeller pairs
+spine_height_mm = 6.0
+deck_size_mm = [44.0, 32.0]         # under the battery, along x and y
+pad_thickness_mm = 1.5              # TPU pad between deck and battery
+strap_slot_mm = [3.0, 12.0]         # hook-and-loop strap, 10 mm wide, over the middle of the DevKit
+end_plate_thickness_mm = 5.0
+stop_peg_radius_mm = 14.0
+stop_peg_diameter_mm = 5.0
+ballast_drop_mm = 12.0
+pivot_friction_nm = 2.0e-5          # [measure] bearing drag: release from 20 degrees, count the swings
+cradle_ixx_kg_m2 = 1.19e-5          # from hardware/cad/CAD_REPORT.md; build.py checks it
+pendulum_nm_per_rad = 3.0e-4        # [measure] m*g*l of the hanging assembly

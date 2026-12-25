@@ -44,6 +44,8 @@ export interface Scene {
   geoms: Geom[];
   follow: number;
   mesh: string | null;
+  /** Bodies whose mesh was drawn in another pose of the mechanism: turn it this far about y (radians). Older runs have none. */
+  mesh_turn?: Record<string, number>;
 }
 
 export interface RunAbout {

@@ -37,7 +37,7 @@ export function Status({ run }: { run: LiveRun }) {
           <dt>Frames lost</dt><dd className="mono">{s.lost === null ? 'not sent' : num(s.lost, 0)}</dd>
         </dl>
       )}
-      {told && s.rtt === null && s.lost === null && <p className="quiet small">The recorder writes the delay and the losses to the file. Open the run when it is finished.</p>}
+      {told && s.rtt === null && s.lost === null && <p className="quiet small">This robot's link does not answer the recorder, so the delay and the losses are not known.</p>}
     </section>
   );
 }

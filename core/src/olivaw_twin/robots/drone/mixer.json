@@ -1,0 +1,210 @@
+{
+ "cases": [
+  {
+   "name": "hover",
+   "thrust_n": 0.56,
+   "torque_nm": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "motors_n": [
+    0.14,
+    0.14,
+    0.14,
+    0.14
+   ],
+   "saturated": false
+  },
+  {
+   "name": "roll",
+   "thrust_n": 0.56,
+   "torque_nm": [
+    0.002,
+    0.0,
+    0.0
+   ],
+   "motors_n": [
+    0.1281657,
+    0.1281657,
+    0.1518343,
+    0.1518343
+   ],
+   "saturated": false
+  },
+  {
+   "name": "pitch",
+   "thrust_n": 0.56,
+   "torque_nm": [
+    0.0,
+    -0.002,
+    0.0
+   ],
+   "motors_n": [
+    0.1518343,
+    0.1281657,
+    0.1281657,
+    0.1518343
+   ],
+   "saturated": false
+  },
+  {
+   "name": "yaw",
+   "thrust_n": 0.56,
+   "torque_nm": [
+    0.0,
+    0.0,
+    0.0005
+   ],
+   "motors_n": [
+    0.1191667,
+    0.1608333,
+    0.1191667,
+    0.1608333
+   ],
+   "saturated": false
+  },
+  {
+   "name": "all three",
+   "thrust_n": 0.5,
+   "torque_nm": [
+    0.0015,
+    0.001,
+    -0.0004
+   ],
+   "motors_n": [
+    0.1268738,
+    0.1053748,
+    0.1564596,
+    0.1112919
+   ],
+   "saturated": false
+  },
+  {
+   "name": "yaw saturates",
+   "thrust_n": 0.56,
+   "torque_nm": [
+    0.002,
+    0.0,
+    0.005
+   ],
+   "motors_n": [
+    0.0,
+    0.2263314,
+    0.0236686,
+    0.25
+   ],
+   "saturated": true
+  },
+  {
+   "name": "roll at full throttle",
+   "thrust_n": 1.0,
+   "torque_nm": [
+    0.004,
+    0.0,
+    0.0
+   ],
+   "motors_n": [
+    0.2026627,
+    0.2026627,
+    0.25,
+    0.25
+   ],
+   "saturated": true
+  },
+  {
+   "name": "roll at zero throttle",
+   "thrust_n": 0.0,
+   "torque_nm": [
+    0.004,
+    0.0,
+    0.0
+   ],
+   "motors_n": [
+    0.0,
+    0.0,
+    0.0473373,
+    0.0473373
+   ],
+   "saturated": true
+  },
+  {
+   "name": "roll beyond the motors",
+   "thrust_n": 0.5,
+   "torque_nm": [
+    0.04,
+    0.01,
+    0.0
+   ],
+   "motors_n": [
+    0.0,
+    0.05,
+    0.25,
+    0.2
+   ],
+   "saturated": true
+  },
+  {
+   "name": "everything too much",
+   "thrust_n": 0.9,
+   "torque_nm": [
+    0.03,
+    -0.03,
+    0.01
+   ],
+   "motors_n": [
+    0.125,
+    0.0,
+    0.125,
+    0.25
+   ],
+   "saturated": true
+  }
+ ],
+ "thrust_curve": [
+  {
+   "thrust_n": 0.0,
+   "duty": 0.0
+  },
+  {
+   "thrust_n": 0.025,
+   "duty": 0.193713
+  },
+  {
+   "thrust_n": 0.05,
+   "duty": 0.333333
+  },
+  {
+   "thrust_n": 0.075,
+   "duty": 0.448403
+  },
+  {
+   "thrust_n": 0.1,
+   "duty": 0.548584
+  },
+  {
+   "thrust_n": 0.125,
+   "duty": 0.638492
+  },
+  {
+   "thrust_n": 0.15,
+   "duty": 0.720759
+  },
+  {
+   "thrust_n": 0.175,
+   "duty": 0.797055
+  },
+  {
+   "thrust_n": 0.2,
+   "duty": 0.868517
+  },
+  {
+   "thrust_n": 0.225,
+   "duty": 0.935962
+  },
+  {
+   "thrust_n": 0.25,
+   "duty": 1.0
+  }
+ ]
+}

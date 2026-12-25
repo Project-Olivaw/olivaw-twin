@@ -46,6 +46,7 @@ uv run --project core twin robots # what there is, and how much of it is measure
 | `core/src/olivaw_twin/fit/` | comparison and calibration |
 | `core/src/olivaw_twin/server.py` | the viewer's API, standard library only, this computer only |
 | `imu/` | the MPU-6500 driver, with the scales it sends |
+| `sitl/` | host programs of firmware that has none in its own repo (Sesame) |
 | `wire/` | `olivaw-wire`, the robot's side: Rust, `no_std`, integers |
 | `viewer/` | the web viewer |
 | `docs/` | how to use it, in order |

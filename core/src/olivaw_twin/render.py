@@ -30,10 +30,7 @@ def render(robot: str, scenario: Scenario, changes: dict[str, float], out: Path,
                 film.stdin.write(eye.render().tobytes())
             if i % every_ctl == 0:
                 r.control(scenario.command(r.t))
-            r.d.xfrc_applied[r.body, :3] = 0
-            for p in scenario.pushes:
-                if p.t <= r.t < p.t + p.seconds:
-                    r.d.xfrc_applied[r.body, :3] += p.force
+            r.push()
             r.actuate()
             mujoco.mj_step(r.m, r.d)
     film.stdin.close()

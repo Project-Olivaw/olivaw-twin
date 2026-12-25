@@ -80,9 +80,25 @@ class Robot(ABC):
     def place(self) -> None:        # noqa: B027 - optional, not forgotten
         """Put the robot at its starting pose, if the model's own is not it."""
 
+    def events(self) -> list[tuple[str, str]]:
+        """What the robot's own firmware has announced since the last call: (text, level)."""
+        return []
+
+    def extra_metrics(self) -> dict[str, float]:
+        """Numbers of the whole run that the robot adds up at every physics step.
+
+        A signal that repeats at the control rate looks different in a log of twice that rate: every
+        sample falls on the same two moments of the cycle. Peaks and RMS values belong here.
+        """
+        return {}
+
     def scene_mesh(self) -> str | None:
         """Name of the mesh set the viewer may draw instead of the simple shapes."""
         return None
+
+    def mesh_turn(self) -> dict[str, float]:
+        """Bodies whose mesh was drawn in another pose of the mechanism: how far to turn it about y, in radians."""
+        return {}
 
     # ---- shared
 
@@ -95,6 +111,16 @@ class Robot(ABC):
             # a point mass: the parallel axis term about the new centre, on every axis
             self.m.body_inertia[self.body] += m0 * add / (m0 + add) * float(np.sum((at - c0) ** 2))
             mujoco.mj_setConst(self.m, self.d)
+
+    def push(self) -> None:
+        """Put the scenario's pushes of this moment on the body."""
+        self.d.xfrc_applied[self.body] = 0
+        for p in self.scenario.pushes:
+            if p.t <= self.t < p.t + p.seconds:
+                self.d.xfrc_applied[self.body, :3] += p.force
+                if p.at_mm is not None:
+                    arm = self.d.xpos[self.body] + np.array(p.at_mm) / 1000 - self.d.xipos[self.body]
+                    self.d.xfrc_applied[self.body, 3:] += np.cross(arm, p.force)
 
     @property
     def t(self) -> float:
@@ -165,7 +191,7 @@ class Robot(ABC):
                           "quat": np.round(self.m.geom_quat[i], 5).tolist(),
                           "rgba": np.round(self.m.geom_rgba[i], 3).tolist()})
         return {"robot": self.name, "bodies": [self.m.body(i).name for i in range(self.m.nbody)], "geoms": geoms,
-                "follow": self.body, "mesh": self.scene_mesh()}
+                "follow": self.body, "mesh": self.scene_mesh(), "mesh_turn": self.mesh_turn()}
 
     def poses(self) -> np.ndarray:
         """Position and quaternion of every body, flat."""

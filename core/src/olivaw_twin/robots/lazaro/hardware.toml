@@ -1,0 +1,151 @@
+# Lázaro — the single source of truth for geometry, masses, actuators, sensors and timing.
+#
+# Read by:
+#   * sim/      → the MuJoCo model (lazaro_sim.model), the servo/IMU/power models and the envs;
+#   * firmware/ → `lazaro-core/src/generated_params.rs` via `uv run lazaro codegen` (never hand-edited);
+#   * hardware/cad/FUSION_PROMPT.md quotes the same numbers for the CAD.
+#
+# Units are in the key names (_mm, _g, _deg, _us, _a, _v, _hz, _ms). Frames:
+#   * base frame: origin at the centre of the base plate's BOTTOM face; +z up through the plate,
+#     +x along the plane of motion (the side the arm swings to at positive joint angles),
+#     +y = z × x (out of the plane of motion, towards the servo horns).
+#   * joint angle 0 = the link points straight up (+z); positive = right-hand rotation about +y
+#     (tips the link towards +x).
+# After you print and weigh the real parts, update the *_g values here and re-run
+# `uv run lazaro check-model`; every policy must then be re-trained (`uv run lazaro train …`).
+
+[robot]
+name = "Lazaro"
+version = 1
+
+[base]
+# Base plate ("foot"). Short along x so the robot can fall over in the plane of motion,
+# wide along y so it cannot fall out of it.
+length_x_mm = 50.0
+width_y_mm = 70.0
+thickness_mm = 4.0
+# Printed base (CAD v1 estimate 14.3 g, incl. the J1 wall) + S2 Mini + IMU + wiring + capacitors
+# (≈ 15.7 g) — NOT servo 1. Weigh the assembled base without servo 1 and put the number here.
+mass_g = 30.0
+# Centre of mass of that lump, in the base frame (CAD print COM (0.2, 1.3, 3.6) mixed with the
+# electronics at about (0, −6, 8)).
+com_mm = [0.1, -2.5, 5.9]
+
+[servo1_mount]
+# Servo 1 sits on a riser at the middle of the plate, shaft along +y.
+# Its body is modelled as a box rigidly attached to the base.
+# As built (CAD v1): the servo hangs from a vertical wall, shaft at z = 30 with a 5.9 mm offset.
+body_size_mm = [12.2, 26.5, 22.8]   # x (width), y (body 22.5 + output boss 4), z (length)
+body_center_mm = [0.0, -0.25, 24.5] # body spans z 13.1 … 35.9
+mass_g = 13.4                       # MG90S datasheet
+
+[j1]
+# Servo-1 output shaft (the horn centre) in the base frame.
+pos_mm = [0.0, 13.0, 30.0]
+range_deg = [-90.0, 90.0]
+
+[link1]
+# Bracket on servo-1's horn that carries servo 2. J1 → J2 along the link's +z.
+length_mm = 40.0
+# As built (CAD v1): J2's body sits mostly behind the 5.6 mm bracket (y 0.5 … 27 in the base frame).
+size_mm = [14.0, 26.5, 60.0]      # x, y, z of the collision box (covers servo 2's body)
+box_center_mm = [0.0, 0.75, 22.0] # relative to J1, link frame
+mass_g = 17.8                     # bracket ~3.6 (CAD est.) + servo 2 13.4 + horn + screws — weigh it
+com_mm = [0.0, 0.7, 30.9]         # relative to J1, link frame (CAD)
+
+[j2]
+# Servo-2 shaft, relative to J1 in link-1's frame.
+pos_mm = [0.0, 14.0, 40.0]
+range_deg = [-90.0, 90.0]
+
+[beam]
+# The arm: a flat bar on servo-2's horn. It is the lever that pushes the robot back up.
+length_mm = 110.0
+width_mm = 10.0      # along x when the arm points up
+thickness_mm = 6.0   # along y
+y_mm = 6.0           # beam centre-plane offset from J2 along +y
+root_overhang_mm = 8.0   # how far the bar extends behind the J2 axis (the horn end)
+mass_g = 6.0         # arm ~5.6 (CAD est.) + horn — weigh it
+
+[contact]
+friction = 0.8          # nominal PLA on a desk mat (randomised 0.5–1.1)
+torsional = 0.005
+rolling = 0.0001
+
+[servo]
+# TowerPro MG90S at ~5 V on USB VBUS. Datasheet: 1.8 kg·cm @ 4.8 V, 2.2 kg·cm @ 6 V,
+# 0.1 s/60° @ 4.8 V. We use a slightly derated stall torque (USB sag + clone servos).
+model = "MG90S"
+stall_torque_nm = 0.16
+no_load_speed_dps = 545.0
+stall_current_a = 0.70
+idle_current_a = 0.008
+# The servo's internal P controller: full drive at this error.
+full_drive_error_deg = 6.0
+deadband_deg = 0.8
+# Reflected rotor inertia (gear ratio ~ 1:250).
+armature_kgm2 = 2.0e-6
+# Output-shaft friction/backlash proxies.
+frictionloss_nm = 0.004
+backlash_deg = 1.0
+
+[servo_pwm]
+period_us = 20000
+duty_bits = 14
+min_us = 500
+max_us = 2500
+center_us = 1500
+# Nominal; per-servo trims live in the robot's flash (calibration) and are added on top.
+us_per_deg = 11.111
+# +1 if a positive joint angle needs a LONGER pulse, -1 otherwise (depends on how the
+# servo is mounted). The CAD in FUSION_PROMPT.md mounts both so that +1 is correct.
+j1_direction = 1
+j2_direction = 1
+
+[power]
+# Bench power: everything from the Mac/PC USB port through the S2 Mini's VBUS pin.
+vbus_v = 5.0
+source_resistance_ohm = 0.35   # port + cable + connector
+mcu_current_a = 0.12           # ESP32-S2 with Wi-Fi AP (average)
+port_limit_a = 1.2             # trip above this for longer than the capacitor can bridge
+brownout_hold_ms = 40          # 1000 µF bridges ~40 ms of overload before the 3V3 LDO drops out
+servo_budget_a = 0.9           # sustained servo current the reward starts penalising above
+
+[imu]
+# GY-6500 (MPU-6500) by default; GY-91 (MPU-9250) and MPU-6050 use the same driver.
+model = "MPU6500"
+i2c_addr = 0x68
+who_am_i_accepted = [0x70, 0x71, 0x73, 0x68]
+accel_range_g = 4
+gyro_range_dps = 500
+dlpf_hz = 41
+sample_hz = 100
+accel_noise_mg = 4.0       # RMS at the chosen DLPF
+gyro_noise_dps = 0.08      # RMS at the chosen DLPF
+accel_bias_mg = 40.0       # ±, randomised per episode
+gyro_bias_dps = 1.5        # ±, randomised per episode (the firmware removes most at boot)
+# Sensor position on the plate (base frame) and the rotation sensor → base (rows of R).
+# Default: chip axes aligned with the base (x → +x, y → +y, z → +z). `calibrate level` on
+# the robot refines the tilt part of this rotation and stores it in flash.
+pos_mm = [14.0, -18.0, 5.5]
+mount_rotation = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+
+[control]
+policy_hz = 50
+physics_dt_ms = 2
+history = 3
+# Slew limiting of joint targets, shared bit-for-bit by sim (lazaro_sim.limits) and firmware
+# (lazaro-policy::limits). Per joint per tick, and for both joints together per tick.
+max_step_cdeg = 1000        # 500 °/s
+budget_step_cdeg = 1400     # both joints together: 700 °/s combined
+# Actuation latency (command → shaft starts moving), randomised in sim.
+latency_ms = [6, 26]
+
+[pins]
+# Lolin S2 Mini (ESP32-S2FN4R2). See docs/03-wiring-bench.md.
+board = "Lolin S2 Mini"
+servo_j1_gpio = 16
+servo_j2_gpio = 18
+i2c_sda_gpio = 33
+i2c_scl_gpio = 35
+led_gpio = 15

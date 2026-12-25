@@ -1,0 +1,73 @@
+# Lazaro: numbers only the simulation needs, or that a calibration may change. The rest comes from
+# hardware.toml (its params.toml) and model.xml, copies that `twin sync` refreshes. The parts exist,
+# but nothing has been measured on them yet.
+#
+# status: measured, fitted, datasheet, quoted (somebody else's, not checked), estimated
+# range: what `twin fit` may try. No range means it is not up for fitting.
+
+[total_mass_g]
+value = 67.2
+unit = "g"
+status = "estimated"
+source = "lazaro/hardware/params.toml: base 30.0, servo 1 13.4, link 17.8, arm 6.0, from the CAD and the servo's datasheet. Weigh the whole robot; the difference goes to the base."
+
+[floor_friction]
+value = 0.8
+unit = "1"
+status = "estimated"
+source = "params.toml [contact]: PLA on a desk mat. Tilt the mat until the robot slides: the tangent of that angle."
+range = [0.4, 1.1]
+
+[servo_stall_nm]
+value = 0.16
+unit = "Nm"
+status = "datasheet"
+source = "MG90S: 1.8 kg.cm at 4.8 V, less a tenth for USB and copies (params.toml [servo])"
+range = [0.08, 0.22]
+
+[servo_no_load_dps]
+value = 545.0
+unit = "deg/s"
+status = "datasheet"
+source = "MG90S: 0.1 s for 60 deg at 4.8 V is 600; params.toml [servo] takes 545. Measure it: `lazaro log --step-test`."
+range = [350.0, 750.0]
+
+[servo_full_error_deg]
+value = 6.0
+unit = "deg"
+status = "estimated"
+source = "params.toml [servo]: the error at which the servo drives with all it has"
+range = [2.0, 15.0]
+
+[servo_deadband_deg]
+value = 0.8
+unit = "deg"
+status = "estimated"
+source = "params.toml [servo]"
+range = [0.2, 3.0]
+
+[servo_friction_nm]
+value = 0.004
+unit = "Nm"
+status = "estimated"
+source = "params.toml [servo] frictionloss_nm: gears at the output shaft"
+range = [0.001, 0.02]
+
+[latency_ms]
+value = 16.0
+unit = "ms"
+status = "estimated"
+source = "params.toml [control]: the middle of 6 to 26 ms. Measure it: `lazaro log --step-test`, then `lazaro sysid`."
+range = [4.0, 40.0]
+
+[supply_ohm]
+value = 0.35
+unit = "ohm"
+status = "estimated"
+source = "params.toml [power]: USB port, cable and connector"
+
+[port_limit_a]
+value = 1.2
+unit = "A"
+status = "estimated"
+source = "params.toml [power]: more than this for 40 ms and the port gives up"

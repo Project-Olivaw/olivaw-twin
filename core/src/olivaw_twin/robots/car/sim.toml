@@ -1,0 +1,171 @@
+# The Olivaw car (firmware olivaw-fw): every number of its simulation. It has no params.toml.
+#
+# The robot exists, but nobody has written down its sizes or its weight: NOTHING here was measured.
+# What it has comes from P-Olivaw-Second-Brain/Hardware/BOM.md: two yellow TT motors without
+# encoders, an L298N, a chassis with a caster, a 3S 3300 mAh pack, an ESP32, a buck converter.
+# A ruler and a kitchen scale turn most of this file into measurements in ten minutes.
+#
+# status: measured, fitted, datasheet, quoted, estimated. Meanings: robots/potro/sim.toml.
+# range: what `twin fit` may try. No range means it is not up for fitting.
+
+[total_mass_g]
+value = 700.0
+unit = "g"
+status = "estimated"
+source = "a sum of guesses: pack 260, two motors 60, two wheels 70, acrylic plate and brackets 160, boards 70, wires and caster 80. Weigh it."
+range = [450.0, 1100.0]
+
+[com_x_mm]
+value = -30.0
+unit = "mm"
+status = "estimated"
+source = "ahead of the driven axle; negative because the caster must carry something. Weigh the caster's end: share of the weight times caster_x_mm."
+range = [-70.0, 0.0]
+
+[com_z_mm]
+value = 50.0
+unit = "mm"
+status = "estimated"
+source = "from the floor: the pack on a plate at axle height; a guess"
+range = [35.0, 80.0]
+
+[roll_inertia_kgm2]
+value = 0.0009
+unit = "kg m2"
+status = "estimated"
+source = "a box of 200 x 110 x 50 mm of the body's mass"
+
+[pitch_inertia_kgm2]
+value = 0.0023
+unit = "kg m2"
+status = "estimated"
+source = "the same box"
+
+[yaw_inertia_kgm2]
+value = 0.0028
+unit = "kg m2"
+status = "estimated"
+source = "the same box. Hang the car from two threads and time the twist to measure it."
+
+[wheel_radius_mm]
+value = 32.5
+unit = "mm"
+status = "estimated"
+source = "the 65 mm wheel usually sold with a yellow TT motor. Roll it ten turns along a tape measure."
+range = [30.0, 35.0]
+
+[wheel_width_mm]
+value = 26.0
+unit = "mm"
+status = "estimated"
+source = "the same kind of wheel"
+
+[wheel_mass_g]
+value = 35.0
+unit = "g"
+status = "estimated"
+source = "the same kind of wheel; a guess"
+
+[track_mm]
+value = 130.0
+unit = "mm"
+status = "estimated"
+source = "between the middles of both tyres, on a usual two-wheel kit. Measure it with a ruler: the turn rate depends on it."
+range = [110.0, 170.0]
+
+[caster_x_mm]
+value = -95.0
+unit = "mm"
+status = "estimated"
+source = "ahead of the driven axle, on a usual two-wheel kit; behind it here. Measure it with a ruler."
+
+[caster_friction]
+value = 0.08
+unit = "1"
+status = "estimated"
+source = "a small swivel wheel, taken as a ball that slides a little; a guess"
+range = [0.02, 0.3]
+
+[floor_friction]
+value = 0.7
+unit = "1"
+status = "estimated"
+source = "rubber on wood or tile; tables give 0.5 to 1.0. Tilt the floor board until the car slides to measure it."
+range = [0.2, 1.3]
+
+[motor_stall_nm]
+value = 0.078
+unit = "Nm"
+status = "quoted"
+source = "potro/hardware/params.toml [motor]: the same kind of motor, 0.8 kgf.cm at 6 V, unverified"
+range = [0.03, 0.12]
+
+[motor_no_load_rpm]
+value = 200.0
+unit = "rpm"
+status = "quoted"
+source = "potro/hardware/params.toml [motor], at 6 V. A white mark on the wheel and a slow-motion video measure it."
+range = [120.0, 280.0]
+
+[motor_stall_a]
+value = 1.5
+unit = "A"
+status = "quoted"
+source = "typical for a yellow TT motor at 6 V; listings say 1 to 2.8 A, the vault's power note 2 to 3 A"
+
+[motor_ratio]
+value = 48.0
+unit = "1"
+status = "quoted"
+source = "the usual 1:48 gearbox of a yellow TT motor"
+
+[rotor_inertia_gmm2]
+value = 90.0
+unit = "gmm2"
+status = "estimated"
+source = "robots/potro/sim.toml: a 130-size rotor. Times 48 squared at the wheel."
+
+[drive_friction_nm]
+value = 0.008
+unit = "Nm"
+status = "estimated"
+source = "dry friction at one wheel, a tenth of the quoted stall torque, as in robots/potro/sim.toml"
+range = [0.0, 0.05]
+
+[driver_drop_v]
+value = 2.0
+unit = "V"
+status = "datasheet"
+source = "L298N, total saturation drop at 1 A: 1.8 V typical, up to 3.2 V"
+range = [1.2, 3.5]
+
+[max_duty]
+value = 0.55
+unit = "1"
+status = "datasheet"
+source = "olivaw-fw/olivaw-drive/src/controller.rs, max_duty_permille = 550: a constant of the firmware, not a guess"
+
+[slew_per_tick]
+value = 0.06
+unit = "1"
+status = "datasheet"
+source = "olivaw-fw/olivaw-drive/src/controller.rs, slew_step_permille = 60, every 20 ms: a constant of the firmware"
+
+[battery_v]
+value = 11.8
+unit = "V"
+status = "estimated"
+source = "3S pack, three quarters charged, no load"
+range = [10.5, 12.6]
+
+[battery_ohm]
+value = 0.05
+unit = "ohm"
+status = "estimated"
+source = "three cells and the wiring, as in robots/potro/sim.toml"
+
+[electronics_a]
+value = 0.12
+unit = "A"
+status = "estimated"
+source = "ESP32 with its radio on, through the buck converter; no lidar on this car yet"

@@ -11,8 +11,10 @@ from typing import Any
 import numpy as np
 
 from ..log import RunWriter, unit_of
+from ..sim.scenario import Scenario
 from ..sim.sensors import Tilt
 from ..wire import Device, Sample, describe, ping
+from .dialect import Dialect
 from .source import Source
 
 # A line of text from firmware that does not speak the wire yet, to samples (or None: it is just a log line).
@@ -24,11 +26,14 @@ class Recorder:
     """One robot, one file. The file is opened when the robot has said who it is."""
 
     def __init__(self, source: Source, out: Path | str, robot: str | None = None, adapter: Adapter | None = None,
-                 listener: Listener | None = None, note: str = "", scene: dict[str, Any] | None = None) -> None:
+                 listener: Listener | None = None, note: str = "", scene: dict[str, Any] | None = None,
+                 dialect: Dialect | None = None, scenario: Scenario | None = None) -> None:
         self.source, self.out, self.adapter, self.listener = source, Path(out), adapter, listener
+        self.dialect = dialect                  # a firmware with binary frames of its own
         self.device = Device()
         self.robot = robot
         self.note = note
+        self.scenario = scenario                # which of the robot's tests this is, for a later replay
         self.scene = scene
         self.writer: RunWriter | None = None
         self.samples = 0
@@ -52,6 +57,11 @@ class Recorder:
         for now, kind, data in self.source.read():
             if kind == "frame":
                 assert isinstance(data, bytes)
+                if self.dialect:
+                    for s in self.dialect.read_frame(data):
+                        self._take(s, now)
+                    self.device.lost = self.dialect.lost
+                    continue
                 got = self.device.decode(data)
                 if got:
                     self._take(got, now)
@@ -61,11 +71,16 @@ class Recorder:
         now = time.monotonic()
         if now >= self._next_ping:
             self._next_ping = now + 1.0
-            token = next(self._tokens)
-            self._sent = {token: now} | dict(itertools.islice(self._sent.items(), 4))
-            self.source.send(ping(token))
-            if self.adapter is None and not self.device.described():
-                self.source.send(describe())
+            if self.dialect:
+                question = self.dialect.poll()
+                if question:
+                    self.source.send(question)
+            elif self.adapter is None:      # firmware that prints text would take a frame for typed rubbish
+                token = next(self._tokens)
+                self._sent = {token: now} | dict(itertools.islice(self._sent.items(), 4))
+                self.source.send(ping(token))
+                if not self.device.described():
+                    self.source.send(describe())
         if self.writer and now >= self._next_flush:
             self._next_flush = now + 1.0
             self.writer.flush()
@@ -76,8 +91,10 @@ class Recorder:
             name = self.robot or self.device.name
             if not name:
                 return False
-            meta = {k: v for k, v in (("note", self.note), ("firmware", self.device.firmware)) if v}
+            meta: dict[str, Any] = {k: v for k, v in (("note", self.note), ("firmware", self.device.firmware)) if v}
             meta["link"] = self.source.where.split("/")[-1]
+            if self.scenario:
+                meta["scenario"] = {"name": self.scenario.name} | {k: getattr(self.scenario, k) for k in self.scenario.PLACE}
             self.writer = RunWriter(self.out, name, "real", scene=self.scene, meta=meta)
             self._tell({"kind": "start", "robot": name, "path": self.out.name})
         return True
@@ -108,7 +125,9 @@ class Recorder:
             sent = self._sent.pop(s.token, None)
             if sent is not None and self._t0 is not None:
                 self.rtt = now - sent
-                self.writer.write("link", max(0.0, now - self._host0), {"rtt": self.rtt, "lost": self.device.lost})
+                at, link = max(0.0, now - self._host0), {"rtt": self.rtt, "lost": self.device.lost}
+                self.writer.write("link", at, link)
+                self._tell({"kind": "sample", "g": "link", "t": at, "v": link, "u": {n: unit_of(f"link.{n}") for n in link}})
             return
         if self._t0 is None:
             self._t0, self._host0 = s.t - self._resume, now - self._resume
@@ -141,7 +160,7 @@ class Recorder:
     def _estimate(self, t: float, v: dict[str, float], arrived: float) -> None:
         """Roll and pitch for a robot that does not work them out: the filter the simulator uses, so both compare."""
         names = ("ax", "ay", "az", "gx", "gy", "gz")
-        if self.writer is None or self.adapter or not all(n in v for n in names):
+        if self.writer is None or self.adapter or self.dialect or not all(n in v for n in names):
             return
         if any(i.group == "est" for g in self.device.items.values() for i in g.values()):
             return
