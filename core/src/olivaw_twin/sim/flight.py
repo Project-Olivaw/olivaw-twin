@@ -70,10 +70,12 @@ def flights(rig_steps_deg: float = 10.0, payload_g: float = 20.0) -> dict[str, S
         Flight("load", 8.0, ((0.3, up),), payload_g=payload_g, payload_mm=(0.0, 0.0, -20.0)),
         Flight("motor-weak", 8.0, ((0.3, up),), faults=((4.0, 1, 0.85),)),
         Flight("motor-dead", 8.0, ((0.3, up),), faults=((4.0, 1, 0.0),)),
-        Flight("link-lost", 8.0, ((0.3, up),), silent_from=4.0),
+        Flight("link-lost", 9.0, ((0.3, up),), silent_from=4.0),
         Flight("low-pack", 6.0, ((0.3, up),), charge=0.15),
-        # armed with the stick half open, waiting on the floor: any offset of the sensor winds up the rate integrals
-        Flight("wait", 9.0, ((0.3, {"throttle": 0.35}), (5.3, up))),
+        # lost while it climbs: a failsafe is only as good as the worst moment it can begin in
+        Flight("link-lost-climbing", 12.0, ((0.3, {"height": 0.5}), (3.5, {"height": 2.5})), silent_from=4.0),
+        # armed and waiting on the floor just under the hover throttle, where an integrator learns only errors
+        Flight("wait", 9.0, ((0.3, {"throttle": 0.45}), (5.3, up))),
         # the bench: throttle capped at 30 %, stick wide open, exactly what `gcs rig --step 10` does
         Flight("tether", 5.0, ((0.3, level), (2.0, level | {"roll": step}), (3.0, level)), tether=True, cap=0.3,
                knocks=((4.0, 0.1, (2e-3, 0.0, 0.0)),)),

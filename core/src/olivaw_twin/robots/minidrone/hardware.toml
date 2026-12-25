@@ -117,8 +117,11 @@ min_discharge_c = 25                # [design] the designer and Flix both say 25
                                     #   4 motors at stall is about 10 A. The PH 2.0 plug is rated 2 A: expect sag
 nominal_v = 3.7
 full_v = 4.2
-low_v = 3.5                         # [design] warn and refuse to arm (the vendor firmware also uses 3.5)
-critical_v = 3.2                    # [design] under load for one second: failsafe ramp-down
+arm_v = 3.75                        # [design] at rest: refuse to arm under this (the vendor firmware uses 3.5). docs/derivations/08-floor.md:
+                                    #   critical_v + the sag of a hover (about 0.4 V, estimated: [measure] cell at rest minus cell at
+                                    #   hover) + 0.15 V to fly on
+low_v = 3.35                        # [design] under load: warn, land soon
+critical_v = 3.2                    # [design] under load for one second: failsafe descent
 present_v = 2.5                     # [design] below this the pin is taken as "no battery" and nothing is reported
 size_mm = [40.0, 25.0, 9.0]         # [measure] typical 902540 cell: length, width, thickness
 mass_g = 20.0                       # [measure]
@@ -238,6 +241,8 @@ max_yaw_accel_rad_s2 = 15.0         # [design]
 mahony_kp = 0.4                     # [design]
 mahony_ki = 0.05                    # [design]
 accel_trust_band_g = 0.25           # [design]
+trim_com_mm = 4.0                   # [design] what the roll and pitch integrators are there for: a centre of mass this far off
+trim_side_pct = 10.0                # [design]   and the two motors of one side this much stronger. They learn no more than that
 phase_margin_min_deg = 45.0         # [design] sim/tests fail under this, also with the motor constant off by 50 percent
 gain_margin_min_db = 6.0
 param_scale_min = 0.25              # [design] a run-time gain may go from this ...
@@ -245,7 +250,19 @@ param_scale_max = 4.0               #          ... to this times its designed va
 
 [safety]
 link_timeout_ms = 400               # [design] no valid setpoint for this long: failsafe
-failsafe_ramp_ms = 1500             # [design] level the drone and ramp the thrust to zero over this, then disarm
+failsafe_descent_ms = 3500          # [design] failsafe, if it may be flying: level, and come down on a little less than the hover throttle
+descent_first_pct = 92.0            # [design]   starting at this share of it
+descent_last_pct = 78.0             # [design]   and ending at this one
+descent_brake_pct = 60.0            # [design] a climb is braked first, with this share
+descent_brake_over_m_s = 0.4        # [design]   if it is faster than this (slower may be the accelerometer's offset), until it sinks this fast
+descent_brake_max_ms = 1500         # [design]   and never for longer than this
+touchdown_g = 2.0                   # [design] on the way down, a bump harder than this is the floor: go straight to the ramp. [measure] the
+                                    #   accelerometer in a hover: its vibration must stay well under this
+failsafe_ramp_ms = 800              # [design] then (after a bump, on the floor or on the rig: at once) ramp the thrust to zero over this, and disarm
+hover_mean_s = 2.0                  # [design] the hover throttle is learned from the last seconds: mean throttle over mean lift
+lift_gate_pct = 70.0                # [design] of the hover throttle: under this nothing flies, and the integrators do not move
+lift_sure_pct = 130.0               # [design] of the hover throttle: once above this it has flown
+lift_floor_ms = 500                 # [design] under the gate for this long: it stands on the floor again
 tilt_limit_deg = 65.0               # [design] armed and tilted past this: motors off at once
 arm_level_deg = 10.0                # [design]
 arm_still_dps = 10.0                # [design]

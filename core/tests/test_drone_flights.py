@@ -39,9 +39,10 @@ def weight(name: str) -> float:
 
 @both
 def test_it_hovers_at_the_throttle_of_the_paper(name: str) -> None:
-    p = Params.load(name)
+    supply = {"thrust_at_v": 3.8}           # a bench supply that the firmware arms on, and the thrust given at that voltage
+    p = Params.load(name, supply)
     mo = p.hardware["motors"]
-    log = fly(name, Flight("hover", 6.0, UP, noise=False, volts=p["thrust_at_v"]))[0].log
+    log = fly(name, Flight("hover", 6.0, UP, noise=False, volts=3.8), **supply)[0].log
     end = log["truth.t"] > 5.0
     share = weight(name) / (4 * mo["max_thrust_n"])
     duty = float(rotors(p).duty_for(weight(name) / 4, p["thrust_at_v"]).max())
@@ -84,11 +85,14 @@ def test_an_empty_battery_is_refused_on_the_ground(name: str) -> None:
 
 
 @both
-def test_a_pack_that_sags_under_load_brings_it_down(name: str) -> None:
-    """Allowed to arm, because the rule looks at a pack at rest; then the failsafe starts in the air."""
-    r, robot = fly(name, Flight("tired", 6.0, UP, charge=0.15))
+def test_a_pack_that_would_not_last_is_refused_and_one_that_is_worn_brings_it_down(name: str) -> None:
+    """3.61 V at rest used to take off and be brought down after 3 s. The rule knows a healthy pack's sag; a worn
+    one still arms, and then the failsafe has to start in the air."""
+    assert fly(name, Flight("tired", 2.0, UP, charge=0.15))[1].answer == "battery_low"
+    r, robot = fly(name, Flight("worn", 9.0, UP, charge=0.4), pack_ohm={"drone": 0.2, "minidrone": 0.14}[name])
     assert robot.answer == "ok"
     assert int(r.log["fc.reason"][-1]) == REASONS.index("battery") and int(r.log["fc.state"][-1]) == STATES.index("disarmed")
+    assert max(robot.landings, default=0.0) < 2.5
 
 
 @both
@@ -113,15 +117,43 @@ def test_a_dead_motor_turns_it_over_and_the_tilt_rule_stops_the_rest(name: str) 
 
 
 @both
-def test_a_lost_link_ramps_down(name: str) -> None:
+@pytest.mark.parametrize("height,seed", [(0.5, 0), (1.0, 1), (3.0, 2)])
+def test_a_lost_link_comes_down_and_does_not_fall(name: str, height: float, seed: int) -> None:
     safety = Params.load(name).hardware["safety"]
-    r, robot = fly(name, Flight("quiet", 7.5, ((0.3, {"height": 0.5}),), silent_from=4.0))
+    r, robot = fly(name, Flight("quiet", 10.0, ((0.3, {"height": height}),), silent_from=4.0), seed)
     t, state = r.log["truth.t"], r.log["fc.state"]
     began = float(t[np.argmax(state == STATES.index("failsafe"))]) - 4.0
     off = float(t[np.argmax((t > 4.0) & (state == STATES.index("disarmed")))]) - 4.0
+    down = float(t[np.argmax((t > 4.0) & (r.log["truth.z"] < robot.foot + 0.005))]) - 4.0
     assert began == pytest.approx(safety["link_timeout_ms"] / 1000, abs=0.05)
-    assert off - began == pytest.approx(safety["failsafe_ramp_ms"] / 1000, abs=0.05)
-    assert len(robot.landings) >= 1 and robot.landings[0] < 2.5         # from half a metre: the limit of the repos' tests
+    assert len(robot.landings) >= 1 and robot.landings[0] < 0.6 * np.sqrt(2 * G * height)       # of what a fall would be
+    assert down - 0.1 < off < down + safety["failsafe_ramp_ms"] / 1000 + 0.3                    # it feels the floor
+    assert r.log["truth.z"][t > 4.0].max() < height + 0.25
+
+
+@both
+@pytest.mark.parametrize("seed", [3, 4])        # 4: the seed that landed at 5.7 m/s until the sensor's error was learned at rest
+def test_a_link_lost_in_a_climb_is_braked_first(name: str, seed: int) -> None:
+    r, robot = fly(name, scenarios(name)["link-lost-climbing"], seed)                   # type: ignore[arg-type]
+    t = r.log["truth.t"]
+    i = int(np.argmax(t >= 4.0))
+    assert r.log["truth.vz"][i] > 1.0
+    assert r.log["truth.z"].max() - r.log["truth.z"][i] < 2.0 and robot.landings[0] < 2.2
+    assert int(r.log["fc.state"][-1]) == STATES.index("disarmed")
+
+
+@both
+@pytest.mark.parametrize("stick", [0.6, 0.8])
+def test_waiting_on_the_floor_does_not_wind_up_a_jump(name: str, stick: float) -> None:
+    """14 to 31 degrees of tilt at take-off in the first firmware, from 0.02 g of accelerometer offset."""
+    p = Params.load(name)
+    hover = weight(name) / (4 * p.hardware["motors"]["max_thrust_n"])
+    program = ((0.3, {"throttle": stick * hover}), (5.3, {"throttle": 1.15 * hover}), (5.8, {"height": 1.0}))
+    r, robot = fly(name, Flight("wait", 7.5, program), accel_bias_g=0.02)
+    t = r.log["truth.t"]
+    off = float(t[np.argmax((t > 5.3) & (r.log["truth.z"] > robot.foot + 0.005))])
+    assert 5.3 < off < 6.5
+    assert tilt(r.log)[(t >= off) & (t <= off + 1.0)].max() < 6.0
 
 
 # ---- the tether, flight time, and the way back in

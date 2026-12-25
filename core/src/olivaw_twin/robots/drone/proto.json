@@ -50,6 +50,14 @@
   }
  },
  {
+  "name": "calibrate_level",
+  "hex": "d7080c0002da91",
+  "fields": {
+   "seq": 12,
+   "what": 2
+  }
+ },
+ {
   "name": "telemetry",
   "hex": "d781f40140e20100020006d204c9fd2823f1ff1400b80bb202bc02a802c6021e0f2c019c015c73",
   "fields": {
